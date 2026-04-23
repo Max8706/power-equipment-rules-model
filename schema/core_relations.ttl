@@ -1,0 +1,367 @@
+@prefix :     <urn:substation:ontology:> .
+@prefix cim:  <https://cim.ucaiug.io/ns#> .
+@prefix bdt:  <https://dtwin.local/ns/base#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+
+# ============================================================
+#  core_relations.ttl — 四维本体核心关系集
+#  Step 1.1.3 产物
+#
+#  本文件定义跨越四维的 Object Properties，
+#  将结构维、状态维、规则维、知识维的概念连接成
+#  可推理的知识图谱。
+#
+#  关系分组：
+#    G1 结构关系    — 部件组合、空间拓扑
+#    G2 状态-设备关系 — 监测量归属、状态映射
+#    G3 规则-监测关系 — 判据适用、阈值绑定
+#    G4 知识-因果关系 — 故障溯因、演化路径
+#    G5 跨维综合关系  — 从症状到处置的完整推理链
+#    G6 标准证据关系  — 知识溯源
+# ============================================================
+
+<urn:substation:ontology:core_relations> a owl:Ontology ;
+    owl:imports <urn:substation:ontology:> ;
+    dct:title "变压器四维本体 — 核心关系集" ;
+    dct:description "定义跨四维的 20 个核心 Object Properties，支撑从监测量到故障诊断的完整推理链。" ;
+    dct:created "2026-04-21" ;
+    owl:versionInfo "0.1.0" .
+
+
+# ============================================================
+# G1 结构关系（Structure Relations）
+# ============================================================
+
+:hasPart a owl:ObjectProperty ;
+    rdfs:label "包含部件"@zh ;
+    rdfs:domain :PhysicalComponent ;
+    rdfs:range  :PhysicalComponent ;
+    rdfs:comment """
+        部件层次组合关系（传递性）。
+        示例：变压器 :hasPart 绕组、铁芯、冷却系统等。
+        OWL 语义：传递性（owl:TransitiveProperty），支持递归查询。
+    """ ;
+    a owl:TransitiveProperty .
+
+:isPartOf a owl:ObjectProperty ;
+    rdfs:label "属于"@zh ;
+    owl:inverseOf :hasPart ;
+    rdfs:domain :PhysicalComponent ;
+    rdfs:range  :PhysicalComponent ;
+    rdfs:comment ":hasPart 的逆关系。示例：绕组 :isPartOf 变压器本体。" .
+
+:equippedWith a owl:ObjectProperty ;
+    rdfs:label "装备有"@zh ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range  :ProtectionDevice ;
+    rdfs:comment "变压器装备了某个保护装置。示例：变压器 :equippedWith 气体继电器。" .
+
+:cooledBy a owl:ObjectProperty ;
+    rdfs:label "由...冷却"@zh ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range  :CoolingSystem ;
+    rdfs:comment "变压器与其冷却系统的关联。" .
+
+:insulatedBy a owl:ObjectProperty ;
+    rdfs:label "绝缘介质为"@zh ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range  :InsulationSystem ;
+    rdfs:comment "变压器采用的绝缘系统（油纸绝缘等）。" .
+
+
+# ============================================================
+# G2 状态-设备关系（State-Equipment Relations）
+# ============================================================
+
+:hasCurrentState a owl:ObjectProperty ;
+    rdfs:label "当前状态为"@zh ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range  :EquipmentState ;
+    rdfs:comment """
+        设备当前运行状态等级（正常/注意/异常/故障）。
+        状态由最严重的监测量阈值超越决定。
+        该属性为功能属性（owl:FunctionalProperty）：同一时刻只有一个当前状态。
+    """ ;
+    a owl:FunctionalProperty .
+
+:hasMonitoringQuantity a owl:ObjectProperty ;
+    rdfs:label "具有监测量"@zh ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range  :MonitoringQuantity ;
+    rdfs:comment "变压器关联的所有监测量实例。" .
+
+:measuredFor a owl:ObjectProperty ;
+    rdfs:label "测量对象为"@zh ;
+    owl:inverseOf :hasMonitoringQuantity ;
+    rdfs:domain :MonitoringQuantity ;
+    rdfs:range  cim:PowerTransformer ;
+    rdfs:comment "该监测量数据来自哪台变压器。" .
+
+:indicatesState a owl:ObjectProperty ;
+    rdfs:label "指示状态为"@zh ;
+    rdfs:domain :MonitoringQuantity ;
+    rdfs:range  :EquipmentState ;
+    rdfs:comment """
+        当监测量超过特定阈值时，指示对应的设备状态等级。
+        推理规则：MonitoringQuantity.measuredValue > ThresholdCriterion.thresholdValue
+                  → MonitoringQuantity :indicatesState AbnormalState。
+    """ .
+
+:hasDegradationIndicator a owl:ObjectProperty ;
+    rdfs:label "劣化指标为"@zh ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range  :DegradationIndicator ;
+    rdfs:comment "变压器的长期劣化趋势指标（老化度、剩余寿命等）。" .
+
+
+# ============================================================
+# G3 规则-监测关系（Rule-Monitoring Relations）
+# ============================================================
+
+:governedBy a owl:ObjectProperty ;
+    rdfs:label "受...规程约束"@zh ;
+    rdfs:domain owl:Thing ;
+    rdfs:range  :MaintenanceProcedure ;
+    rdfs:comment """
+        设备或状态受某运维规程约束。
+        示例：变压器 :governedBy 定期巡检规程（DL 572-2010 §5.1）。
+    """ .
+
+:evaluatedBy a owl:ObjectProperty ;
+    rdfs:label "由...评估"@zh ;
+    rdfs:domain :MonitoringQuantity ;
+    rdfs:range  :DiagnosticRule ;
+    rdfs:comment """
+        该监测量由某诊断规则（DGA方法/阈值判据）进行评估。
+        示例：C₂H₂含量 :evaluatedBy 三比值法。
+    """ .
+
+:hasThreshold a owl:ObjectProperty ;
+    rdfs:label "对应阈值为"@zh ;
+    rdfs:domain :MonitoringQuantity ;
+    rdfs:range  :ThresholdCriterion ;
+    rdfs:comment """
+        监测量与其注意值/警告值/动作值的绑定。
+        示例：H₂含量 :hasThreshold AttentionThreshold(150 μL/L)。
+    """ .
+
+:applicableTo a owl:ObjectProperty ;
+    rdfs:label "适用于"@zh ;
+    rdfs:domain :DiagnosticRule ;
+    rdfs:range  cim:PowerTransformer ;
+    rdfs:comment """
+        该诊断规则适用于哪类变压器。
+        示例：DGA三比值法 :applicableTo 油浸式电力变压器。
+        可通过 rdfs:range 限定为 bdt:OilImmersedPowerTransformer。
+    """ .
+
+:triggersAction a owl:ObjectProperty ;
+    rdfs:label "触发动作"@zh ;
+    rdfs:domain :EquipmentState ;
+    rdfs:range  :MaintenanceAction ;
+    rdfs:comment """
+        设备状态等级触发对应的维护动作。
+        推理链：测量值超阈值 → indicatesState AbnormalState
+                → triggersAction 消缺检修。
+        示例：FaultState :triggersAction ImmediateShutdown。
+    """ .
+
+:triggersProtection a owl:ObjectProperty ;
+    rdfs:label "触发保护动作"@zh ;
+    rdfs:domain :EquipmentState ;
+    rdfs:range  :ProtectionLogic ;
+    rdfs:comment "故障状态触发对应的继电保护逻辑动作。" .
+
+
+# ============================================================
+# G4 知识-因果关系（Knowledge-Causal Relations）
+# ============================================================
+
+:causedBy a owl:ObjectProperty ;
+    rdfs:label "由...引起"@zh ;
+    rdfs:domain :FailureMode ;
+    rdfs:range  :CausalFactor ;
+    rdfs:comment """
+        故障模式的诱发原因。
+        示例：绕组变形 :causedBy 系统短路冲击（ExternalCause）。
+        支持多个因果因素并联（and/or 逻辑在规则层表达）。
+    """ .
+
+:indicatesFailure a owl:ObjectProperty ;
+    rdfs:label "指示故障模式"@zh ;
+    rdfs:domain :MonitoringQuantity ;
+    rdfs:range  :FailureMode ;
+    rdfs:comment """
+        监测量异常指向的可能故障模式（非唯一，需结合多维判断）。
+        示例：C₂H₂含量超限 :indicatesFailure 高能电弧放电故障。
+        示例：CO/CO₂>0.3 :indicatesFailure 绝缘纸热老化。
+    """ .
+
+:evolvesTo a owl:ObjectProperty ;
+    rdfs:label "演化为"@zh ;
+    rdfs:domain :FailureMode ;
+    rdfs:range  :FailureMode ;
+    rdfs:comment """
+        故障模式的时序演化路径（劣化进程链）。
+        示例：局部放电缺陷 :evolvesTo 绝缘击穿（不干预的情况下）。
+        示例：低温过热 :evolvesTo 中温过热 :evolvesTo 高温过热。
+        可附加 :evolutionTimeWindow 属性描述演化时间窗口。
+    """ .
+
+:coOccursWith a owl:ObjectProperty ;
+    rdfs:label "共现于"@zh ;
+    rdfs:domain :FailureMode ;
+    rdfs:range  :FailureMode ;
+    rdfs:comment """
+        两种故障模式在同一设备上同时出现的共现关系（对称属性）。
+        示例：绝缘受潮 :coOccursWith 油质劣化（共同原因：密封失效）。
+        共现关系支持多故障根因推理。
+    """ ;
+    a owl:SymmetricProperty .
+
+:mitigatedBy a owl:ObjectProperty ;
+    rdfs:label "由...缓解"@zh ;
+    rdfs:domain :FailureMode ;
+    rdfs:range  :MaintenanceAction ;
+    rdfs:comment """
+        某故障模式可通过某维护动作缓解或消除。
+        示例：过负载引起的热故障 :mitigatedBy 降负荷运行。
+        示例：绝缘油劣化 :mitigatedBy 绝缘油过滤净化。
+    """ .
+
+:affectsComponent a owl:ObjectProperty ;
+    rdfs:label "损伤部件"@zh ;
+    rdfs:domain :FailureMode ;
+    rdfs:range  :PhysicalComponent ;
+    rdfs:comment """
+        故障模式主要作用于哪个物理部件。
+        示例：绝缘纸热老化 :affectsComponent 油浸纸绝缘。
+        示例：铁芯松动 :affectsComponent 铁芯。
+    """ .
+
+
+# ============================================================
+# G5 跨维综合关系（Cross-Dimension Relations）
+# ============================================================
+
+:verifiedBy a owl:ObjectProperty ;
+    rdfs:label "由...验证"@zh ;
+    rdfs:domain :FailureMode ;
+    rdfs:range  :MaintenanceProcedure ;
+    rdfs:comment """
+        故障模式的确认需要哪种诊断试验/规程来核实。
+        示例：绕组变形猜测 :verifiedBy 频率响应分析（SFRA）试验。
+        示例：绝缘纸老化猜测 :verifiedBy 糠醛含量测定（DL/T 722-2014 附录D）。
+    """ .
+
+:requires a owl:ObjectProperty ;
+    rdfs:label "需要前提"@zh ;
+    rdfs:domain :MaintenanceAction ;
+    rdfs:range  owl:Thing ;
+    rdfs:comment """
+        执行某维护动作的前置条件（停电许可、工单审批、备件到位等）。
+        示例：解体大修 :requires 停电批准 AND 工单审批 AND 吊车就位。
+    """ .
+
+:respondsTo a owl:ObjectProperty ;
+    rdfs:label "对应响应规程"@zh ;
+    rdfs:domain :ProtectionLogic ;
+    rdfs:range  :MaintenanceProcedure ;
+    rdfs:comment """
+        保护动作触发后的后续运维响应规程。
+        示例：重瓦斯保护跳闸 → :respondsTo 紧急停运处置规程。
+    """ .
+
+
+# ============================================================
+# G6 标准证据关系（Standard Evidence Relations）
+# ============================================================
+
+:normativelyBoundBy a owl:ObjectProperty ;
+    rdfs:label "规范依据为"@zh ;
+    rdfs:domain owl:Thing ;
+    rdfs:range  owl:Thing ;
+    rdfs:comment """
+        任何本体实体（类、属性、个体）与其规范标准的绑定关系。
+        示例：ThresholdCriterion_H2_150 :normativelyBoundBy DLT722_2014。
+        与 bdt:evidenceURI（URI 文本属性）配合使用，实现可溯源知识。
+    """ .
+
+:supersededBy a owl:ObjectProperty ;
+    rdfs:label "被...取代"@zh ;
+    rdfs:domain owl:Thing ;
+    rdfs:range  owl:Thing ;
+    rdfs:comment """
+        某标准或判据被新版本取代的版本演化关系。
+        示例：旧阈值规则 :supersededBy 新版 DL/T 722-2014 规则。
+        支持知识版本管理和历史追溯。
+    """ .
+
+
+# ============================================================
+# 关系属性元数据
+# ============================================================
+
+:evolutionTimeWindow a owl:DatatypeProperty ;
+    rdfs:domain :FailureMode ;
+    rdfs:range  xsd:string ;
+    rdfs:label "演化时间窗口"@zh ;
+    rdfs:comment "从当前故障模式演化至下一级故障的典型时间跨度，如 '数月至数年'。" .
+
+:confidenceScore a owl:DatatypeProperty ;
+    rdfs:domain owl:Thing ;
+    rdfs:range  xsd:decimal ;
+    rdfs:label "推理置信度"@zh ;
+    rdfs:comment "LLM 抽取或规则推断的置信度 [0.0, 1.0]，由校验 Agent 赋值。" .
+
+:lastValidatedDate a owl:DatatypeProperty ;
+    rdfs:domain owl:Thing ;
+    rdfs:range  xsd:date ;
+    rdfs:label "最近验证日期"@zh ;
+    rdfs:comment "该知识条目最近一次由专家或系统验证的日期。" .
+
+
+# ============================================================
+# 附录 B：推理链示例（注释形式）
+#
+#  示例1：DGA 异常 → 故障诊断 → 处置指令
+#  ─────────────────────────────────────────────────────────
+#  inst:T1_C2H2 a :C2H2_Content ;
+#      :measuredFor inst:Transformer_T1 ;
+#      :MonitoringQuantity.measuredValue 8.5 ;   # > 注意值 5 μL/L
+#      :evaluatedBy :ThreeRatioMethod ;
+#      :indicatesState :AbnormalState ;
+#      :indicatesFailure :ElectricalBreakdown .
+#
+#  inst:ElectricalBreakdown_T1 a :ElectricalBreakdown ;
+#      :affectsComponent :Winding ;
+#      :mitigatedBy :ImmediateShutdown ;
+#      :verifiedBy :OverhaulDisassembly .
+#
+#  inst:Transformer_T1 :hasCurrentState :AbnormalState .
+#  :AbnormalState :triggersAction :IncreasedMonitoring .
+#  :FaultState    :triggersAction :ImmediateShutdown .
+#
+#
+#  示例2：热故障演化链
+#  ─────────────────────────────────────────────────────────
+#  :LowTemperatureOverheat :evolvesTo :MediumTemperatureOverheat .
+#  :MediumTemperatureOverheat :evolvesTo :HighTemperatureOverheat .
+#  :HighTemperatureOverheat :evolvesTo :ElectricalBreakdown .
+#  ( SPARQL 可查询整条演化路径 )
+#
+#
+#  示例3：保护逻辑推理链
+#  ─────────────────────────────────────────────────────────
+#  inst:T1_WndgTemp a :WindingTemperature ;
+#      :MonitoringQuantity.measuredValue 112.0 ;  # > 跳闸值 110°C
+#      :indicatesState :FaultState .
+#
+#  :FaultState :triggersProtection :WindingTempProtection .
+#  :WindingTempProtection :respondsTo :EmergencyShutdown .
+#  :WindingTempProtection :ProtectionLogic.actionType "trip" .
+# ============================================================

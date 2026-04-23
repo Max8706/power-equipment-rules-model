@@ -1,0 +1,21 @@
+owlready2>=0.46
+rdflib>=7.0
+pyshacl>=0.25
+pyDatalog>=0.17.4
+fastapi>=0.111
+uvicorn[standard]>=0.30
+jinja2>=3.1
+sqlalchemy>=2.0
+pymupdf>=1.24
+pdfplumber>=0.10
+python-docx>=1.1
+# anthropic 仅作可选后备（claude_code/gemini/opencode 后端均不需要直接调用）
+anthropic>=0.28
+google-generativeai>=0.7
+sentence-transformers>=3.0
+pydantic>=2.7
+networkx>=3.3
+pytest>=8.2
+pytest-asyncio>=0.23
+httpx>=0.27
+python-dotenv>=1.0

@@ -1,0 +1,674 @@
+@prefix :     <urn:substation:ontology:> .
+@prefix bdt:  <https://dtwin.local/ns/base#> .
+@prefix cim:  <https://cim.ucaiug.io/ns#> .
+@prefix inst: <urn:substation:instance:> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# ============================================================
+#  gold_samples.ttl — 手工黄金样本（Step 1.1.4）
+#
+#  覆盖三台典型变压器：
+#    T1  220kV/110kV/10kV 三绕组自耦变压器（主变，变电站骨干）
+#    T2  110kV/10kV       双绕组变压器（城市配网常见）
+#    T3  35kV/10kV        双绕组变压器（农网/工业用户）
+#
+#  每台变压器覆盖四维：
+#    维1 结构：设备本体 + 主要物理部件
+#    维2 状态：监测量（含 DGA 数据快照）+ 设备状态评级
+#    维3 规则：DGA 诊断结论 + 适用规程引用
+#    维4 知识：关联故障模式
+#
+#  节点统计目标：≥ 70 个命名个体（NamedIndividual）
+#  来源标准：
+#    GB/T 6451-2015 表4（三绕组变压器技术参数）
+#    GB/T 6451-2015 表3（双绕组变压器技术参数）
+#    DL/T 722-2014 表1（DGA 注意值）
+#    GB/T 7595-2017 表1（运行油质量标准）
+#    DL 572-2010 §6（运行状态分级）
+# ============================================================
+
+<urn:substation:ontology:gold_samples> a owl:Ontology ;
+    owl:imports <urn:substation:ontology:> ;
+    rdfs:label "变压器知识底座黄金样本 v0.1" ;
+    owl:versionInfo "0.1.0" .
+
+
+# ============================================================
+# ██████  T1：220kV 三绕组自耦变压器
+# ============================================================
+# 原型参数来源：GB/T 6451-2015 表4
+#   OSFPS-180000/220，180MVA，YNa0d11，220/121/10.5kV
+#   Uk(H-M)=11%，Uk(H-L)=17%，Uk(M-L)=6%
+# ============================================================
+
+# ── 设备本体 ─────────────────────────────────────────────
+
+inst:T1 a :AutoTransformer , cim:PowerTransformer , owl:NamedIndividual ;
+    cim:IdentifiedObject.mRID "550e8400-e29b-41d4-a716-446655440001" ;
+    cim:IdentifiedObject.name "1号主变" ;
+    cim:IdentifiedObject.description "某 500kV 变电站 220kV 侧三绕组自耦主变压器" ;
+    cim:PowerTransformer.vectorGroup "YNa0d11" ;
+    bdt:PowerTransformer.ratedFrequency 50.0 ;
+    bdt:PowerTransformer.coolingType "OSFPS" ;
+    bdt:PowerTransformer.altitudeClass 500.0 ;
+    bdt:PowerTransformer.installationYear "2015"^^xsd:gYear ;
+    bdt:PowerTransformer.manufacturerName "特变电工" ;
+    bdt:PowerTransformer.serialNumber "TBB-2015-0031" ;
+    :hasPart inst:T1_Tank , inst:T1_Core , inst:T1_WindingH ,
+             inst:T1_WindingM , inst:T1_WindingL ,
+             inst:T1_BushingH_A , inst:T1_BushingH_B , inst:T1_BushingH_C ,
+             inst:T1_BushingM_A , inst:T1_BushingM_B , inst:T1_BushingM_C ,
+             inst:T1_OltcUnit , inst:T1_CoolingSystem , inst:T1_Buchholz ;
+    cim:PowerTransformer.PowerTransformerEnd inst:T1_End_H , inst:T1_End_M , inst:T1_End_L ;
+    :hasCurrentState inst:T1_State_Normal ;
+    :hasMonitoringQuantity inst:T1_DGA_H2 , inst:T1_DGA_CH4 , inst:T1_DGA_C2H2 ,
+                           inst:T1_DGA_C2H4 , inst:T1_DGA_C2H6 ,
+                           inst:T1_DGA_CO , inst:T1_DGA_CO2 ,
+                           inst:T1_Oil_WaterContent , inst:T1_Oil_DielectricStrength ,
+                           inst:T1_Oil_AcidValue , inst:T1_Oil_Tgdelta ,
+                           inst:T1_Temp_TopOil , inst:T1_Temp_Winding ,
+                           inst:T1_Load_Current ;
+    bdt:evidenceURI "doc://GB-T6451-2015/表4#OSFPS-180000/220"^^xsd:anyURI ;
+    bdt:confidence 1.0 .
+
+# ── 绕组端（PowerTransformerEnd）────────────────────────
+
+inst:T1_End_H a cim:PowerTransformerEnd , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1高压端" ;
+    bdt:PowerTransformerEnd.windingNumber 1 ;
+    bdt:PowerTransformerEnd.voltageLevel_kV 220.0 ;
+    cim:PowerTransformerEnd.ratedU 220.0 ;
+    cim:PowerTransformerEnd.ratedS 180.0 ;
+    cim:PowerTransformerEnd.connectionKind "YN" ;
+    bdt:PowerTransformerEnd.impedanceVoltage_pct 11.0 ;
+    bdt:PowerTransformerEnd.insulationClass "LI950AC395" ;
+    bdt:PowerTransformerEnd.topOilTempRise_K 55.0 ;
+    bdt:PowerTransformerEnd.windingTempRise_K 65.0 ;
+    bdt:PowerTransformerEnd.hotSpotTempRise_K 78.0 ;
+    bdt:PowerTransformerEnd.belongsToVoltageClass bdt:VoltageClass_220kV ;
+    bdt:standardRef "GB/T 6451-2015 表4" .
+
+inst:T1_End_M a cim:PowerTransformerEnd , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1中压端" ;
+    bdt:PowerTransformerEnd.windingNumber 2 ;
+    bdt:PowerTransformerEnd.voltageLevel_kV 110.0 ;
+    cim:PowerTransformerEnd.ratedU 121.0 ;
+    cim:PowerTransformerEnd.ratedS 180.0 ;
+    cim:PowerTransformerEnd.connectionKind "a" ;
+    bdt:PowerTransformerEnd.impedanceVoltage_pct 6.0 ;
+    bdt:PowerTransformerEnd.belongsToVoltageClass bdt:VoltageClass_110kV .
+
+inst:T1_End_L a cim:PowerTransformerEnd , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1低压端" ;
+    bdt:PowerTransformerEnd.windingNumber 3 ;
+    bdt:PowerTransformerEnd.voltageLevel_kV 10.0 ;
+    cim:PowerTransformerEnd.ratedU 10.5 ;
+    cim:PowerTransformerEnd.ratedS 60.0 ;
+    cim:PowerTransformerEnd.connectionKind "d11" ;
+    bdt:PowerTransformerEnd.impedanceVoltage_pct 17.0 ;
+    bdt:PowerTransformerEnd.noLoadLoss_kW 115.0 ;
+    bdt:PowerTransformerEnd.loadLoss_kW 520.0 ;
+    bdt:PowerTransformerEnd.noLoadCurrent_pct 0.18 ;
+    bdt:PowerTransformerEnd.belongsToVoltageClass bdt:VoltageClass_10kV ;
+    bdt:standardRef "GB/T 6451-2015 表4" .
+
+# ── 有载分接开关 ──────────────────────────────────────────
+
+inst:T1_OLTC a cim:RatioTapChanger , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1 OLTC" ;
+    cim:TapChanger.ltcFlag true ;
+    cim:TapChanger.highStep 17 ;
+    cim:TapChanger.neutralStep 9 ;
+    cim:TapChanger.lowStep 1 ;
+    cim:TapChanger.step 9 ;
+    cim:RatioTapChanger.stepVoltageIncrement 1.25 ;
+    bdt:standardRef "GB 10230; DL/T 1805-2018" .
+
+# ── 物理部件（维1结构维）────────────────────────────────
+
+inst:T1_Tank a :TransformerTank , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1油箱" ;
+    :tankType "钟罩式" ;
+    :tankMaterial "低磁钢板" .
+
+inst:T1_Core a :MagneticCore , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1铁芯" ;
+    :coreType "三柱式" ;
+    :coreMaterial "取向硅钢片 30Q120" ;
+    bdt:standardRef "GB-T2521-2008" .
+
+inst:T1_WindingH a :Winding , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1高压绕组" ;
+    :windingType "连续式饼形" ;
+    :insulationMaterial "热改性绝缘纸" ;
+    :correspondingEnd inst:T1_End_H .
+
+inst:T1_WindingM a :Winding , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1中压绕组" ;
+    :windingType "连续式饼形" ;
+    :correspondingEnd inst:T1_End_M .
+
+inst:T1_WindingL a :Winding , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1低压绕组" ;
+    :windingType "螺旋式" ;
+    :correspondingEnd inst:T1_End_L .
+
+inst:T1_BushingH_A a :Bushing , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1高压套管A相" ;
+    :bushingType "充油电容式" ;
+    :ratedVoltage_kV 252.0 ;
+    :ratedCurrent_A 500.0 .
+
+inst:T1_BushingH_B a :Bushing , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1高压套管B相" ;
+    :bushingType "充油电容式" ;
+    :ratedVoltage_kV 252.0 ;
+    :ratedCurrent_A 500.0 .
+
+inst:T1_BushingH_C a :Bushing , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1高压套管C相" ;
+    :bushingType "充油电容式" ;
+    :ratedVoltage_kV 252.0 ;
+    :ratedCurrent_A 500.0 .
+
+inst:T1_BushingM_A a :Bushing , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1中压套管A相" ;
+    :ratedVoltage_kV 126.0 .
+
+inst:T1_BushingM_B a :Bushing , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1中压套管B相" ;
+    :ratedVoltage_kV 126.0 .
+
+inst:T1_BushingM_C a :Bushing , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1中压套管C相" ;
+    :ratedVoltage_kV 126.0 .
+
+inst:T1_OltcUnit a :TapChangerUnit , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1有载分接开关" ;
+    :manufacturer "MR(德国)" ;
+    :oltcModel "VACUTAP VV" ;
+    :equippedWith inst:T1_OLTC .
+
+inst:T1_CoolingSystem a :CoolingSystem , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1冷却系统" ;
+    :coolingMode "OSFPS" ;
+    :coolerCount 6 .
+
+inst:T1_Buchholz a :GasRelayProtection , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1瓦斯继电器" ;
+    :relayModel "QJ-80" ;
+    bdt:standardRef "JB/T 9647-1999" .
+
+# ── 设备状态（维2状态维）────────────────────────────────
+
+inst:T1_State_Normal a :NormalOperationState , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1正常运行状态" ;
+    :assessmentDate "2026-03-15"^^xsd:date ;
+    :assessmentBasis "DGA 检测 + 外观巡检" .
+
+# ── DGA 监测量（2026-03-15 检测数据）──────────────────────
+# 参考值：DL/T 722-2014 表1 注意值（220kV变压器）
+#   H2  < 150 μL/L，CH4 < 100，C2H2 < 5，C2H4 < 100，
+#   C2H6 < 100，CO < 700，CO2 < 7000
+
+inst:T1_DGA_H2 a :DGA_H2 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1氢气含量" ;
+    :measuredValue 45.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 150.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+inst:T1_DGA_CH4 a :DGA_CH4 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1甲烷含量" ;
+    :measuredValue 28.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 100.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 .
+
+inst:T1_DGA_C2H2 a :DGA_C2H2 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1乙炔含量" ;
+    :measuredValue 0.1 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 5.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 ;
+    rdfs:comment "C2H2 < 1 μL/L 属正常本底值，无放电迹象。" .
+
+inst:T1_DGA_C2H4 a :DGA_C2H4 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1乙烯含量" ;
+    :measuredValue 12.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 100.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 .
+
+inst:T1_DGA_C2H6 a :DGA_C2H6 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1乙烷含量" ;
+    :measuredValue 35.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 100.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 .
+
+inst:T1_DGA_CO a :DGA_CO , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1一氧化碳含量" ;
+    :measuredValue 380.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 700.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 .
+
+inst:T1_DGA_CO2 a :DGA_CO2 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1二氧化碳含量" ;
+    :measuredValue 2100.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 7000.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 .
+
+inst:T1_Oil_WaterContent a :OilWaterContent , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1油中微水" ;
+    :measuredValue 12.5 ;
+    :unit "mg/L" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 15.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 ;
+    bdt:standardRef "GB/T 7595-2017 表1" .
+
+inst:T1_Oil_DielectricStrength a :OilDielectricStrength , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1油击穿电压" ;
+    :measuredValue 65.0 ;
+    :unit "kV" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 50.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 ;
+    rdfs:comment "220kV 变压器运行油击穿电压不低于 50kV（GB/T 7595-2017）。" ;
+    bdt:standardRef "GB/T 7595-2017 表1" .
+
+inst:T1_Oil_AcidValue a :OilAcidValue , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1油酸值" ;
+    :measuredValue 0.015 ;
+    :unit "mgKOH/g" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 0.1 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 ;
+    bdt:standardRef "GB/T 7595-2017 表1" .
+
+inst:T1_Oil_Tgdelta a :OilDielectricLossFactor , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1油介质损耗因数" ;
+    :measuredValue 0.5 ;
+    :unit "%" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 1.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 ;
+    bdt:standardRef "GB/T 7595-2017" .
+
+inst:T1_Temp_TopOil a :TopOilTemperature , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1顶层油温" ;
+    :measuredValue 62.0 ;
+    :unit "°C" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 95.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 ;
+    bdt:standardRef "DL 572-2010 §5.3" .
+
+inst:T1_Temp_Winding a :WindingTemperature , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1绕组温度（推算）" ;
+    :measuredValue 75.0 ;
+    :unit "°C" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :thresholdAttentionValue 105.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T1 ;
+    bdt:standardRef "GB/T 1094.7-2008 §7.2" .
+
+inst:T1_Load_Current a :LoadCurrentRatio , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T1负载率" ;
+    :measuredValue 72.0 ;
+    :unit "%" ;
+    :measurementDate "2026-03-15"^^xsd:date ;
+    :measuredFor inst:T1 .
+
+
+# ============================================================
+# ██████  T2：110kV 双绕组变压器（T2_FAULT — 包含异常 DGA 数据）
+# ============================================================
+# 原型参数：GB/T 6451-2015 表3
+#   SFZ-63000/110，63MVA，YNd11，110/10.5kV
+#   Uk=10.5%，P0=67kW，Pk=245kW，I0=0.23%
+# 模拟场景：疑似低能量放电（C2H2 超注意值）
+# ============================================================
+
+inst:T2 a bdt:TwoWindingTransformer , cim:PowerTransformer , owl:NamedIndividual ;
+    cim:IdentifiedObject.mRID "550e8400-e29b-41d4-a716-446655440002" ;
+    cim:IdentifiedObject.name "2号主变" ;
+    cim:IdentifiedObject.description "某 110kV 变电站主变，DGA 检测 C2H2 异常，疑似局部放电" ;
+    cim:PowerTransformer.vectorGroup "YNd11" ;
+    bdt:PowerTransformer.coolingType "ONAF" ;
+    bdt:PowerTransformer.installationYear "2008"^^xsd:gYear ;
+    bdt:PowerTransformer.manufacturerName "沈阳变压器" ;
+    bdt:PowerTransformer.serialNumber "SY-2008-0156" ;
+    :hasPart inst:T2_Tank , inst:T2_Core , inst:T2_WindingH , inst:T2_WindingL ,
+             inst:T2_Buchholz , inst:T2_CoolingSystem ;
+    cim:PowerTransformer.PowerTransformerEnd inst:T2_End_H , inst:T2_End_L ;
+    :hasCurrentState inst:T2_State_Abnormal ;
+    :hasMonitoringQuantity inst:T2_DGA_H2 , inst:T2_DGA_CH4 , inst:T2_DGA_C2H2 ,
+                           inst:T2_DGA_C2H4 , inst:T2_DGA_C2H6 ,
+                           inst:T2_Oil_DielectricStrength ,
+                           inst:T2_Temp_TopOil ;
+    bdt:evidenceURI "doc://GB-T6451-2015/表3#SFZ-63000/110"^^xsd:anyURI ;
+    bdt:confidence 1.0 .
+
+inst:T2_End_H a cim:PowerTransformerEnd , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2高压端" ;
+    bdt:PowerTransformerEnd.windingNumber 1 ;
+    cim:PowerTransformerEnd.ratedU 110.0 ;
+    cim:PowerTransformerEnd.ratedS 63.0 ;
+    cim:PowerTransformerEnd.connectionKind "YN" ;
+    bdt:PowerTransformerEnd.impedanceVoltage_pct 10.5 ;
+    bdt:PowerTransformerEnd.noLoadLoss_kW 67.0 ;
+    bdt:PowerTransformerEnd.loadLoss_kW 245.0 ;
+    bdt:PowerTransformerEnd.noLoadCurrent_pct 0.23 ;
+    bdt:PowerTransformerEnd.voltageLevel_kV 110.0 ;
+    bdt:standardRef "GB/T 6451-2015 表3" .
+
+inst:T2_End_L a cim:PowerTransformerEnd , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2低压端" ;
+    bdt:PowerTransformerEnd.windingNumber 2 ;
+    cim:PowerTransformerEnd.ratedU 10.5 ;
+    cim:PowerTransformerEnd.ratedS 63.0 ;
+    cim:PowerTransformerEnd.connectionKind "d11" ;
+    bdt:PowerTransformerEnd.voltageLevel_kV 10.0 .
+
+inst:T2_Tank a :TransformerTank , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2油箱" .
+
+inst:T2_Core a :MagneticCore , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2铁芯" ;
+    :coreType "三柱式" .
+
+inst:T2_WindingH a :Winding , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2高压绕组" ;
+    :correspondingEnd inst:T2_End_H .
+
+inst:T2_WindingL a :Winding , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2低压绕组" ;
+    :correspondingEnd inst:T2_End_L .
+
+inst:T2_Buchholz a :GasRelayProtection , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2瓦斯继电器" .
+
+inst:T2_CoolingSystem a :CoolingSystem , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2冷却系统" ;
+    :coolingMode "ONAF" .
+
+# ── 异常状态（维2）───────────────────────────────────────
+
+inst:T2_State_Abnormal a :AbnormalOperationState , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2异常状态-C2H2超注意值" ;
+    :assessmentDate "2026-04-10"^^xsd:date ;
+    :assessmentBasis "DGA 检测结果" ;
+    :stateSeverityLevel "二级缺陷" ;
+    bdt:standardRef "DL 572-2010 §6.2" .
+
+# ── DGA 数据（含超注意值的 C2H2）────────────────────────
+
+inst:T2_DGA_H2 a :DGA_H2 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2氢气含量" ;
+    :measuredValue 210.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-04-10"^^xsd:date ;
+    :thresholdAttentionValue 150.0 ;
+    :exceedsThreshold true ;
+    :measuredFor inst:T2 ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+inst:T2_DGA_CH4 a :DGA_CH4 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2甲烷含量" ;
+    :measuredValue 65.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-04-10"^^xsd:date ;
+    :thresholdAttentionValue 100.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T2 .
+
+inst:T2_DGA_C2H2 a :DGA_C2H2 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2乙炔含量" ;
+    :measuredValue 8.5 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-04-10"^^xsd:date ;
+    :thresholdAttentionValue 5.0 ;
+    :exceedsThreshold true ;
+    :measuredFor inst:T2 ;
+    rdfs:comment "C2H2 = 8.5 μL/L，超 110kV 注意值 5 μL/L，触发三比值诊断。" ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+inst:T2_DGA_C2H4 a :DGA_C2H4 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2乙烯含量" ;
+    :measuredValue 55.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-04-10"^^xsd:date ;
+    :thresholdAttentionValue 100.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T2 .
+
+inst:T2_DGA_C2H6 a :DGA_C2H6 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2乙烷含量" ;
+    :measuredValue 42.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-04-10"^^xsd:date ;
+    :thresholdAttentionValue 100.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T2 .
+
+inst:T2_Oil_DielectricStrength a :OilDielectricStrength , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2油击穿电压" ;
+    :measuredValue 48.0 ;
+    :unit "kV" ;
+    :measurementDate "2026-04-10"^^xsd:date ;
+    :thresholdAttentionValue 45.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T2 ;
+    bdt:standardRef "GB/T 7595-2017 表1" .
+
+inst:T2_Temp_TopOil a :TopOilTemperature , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2顶层油温" ;
+    :measuredValue 74.0 ;
+    :unit "°C" ;
+    :measurementDate "2026-04-10"^^xsd:date ;
+    :measuredFor inst:T2 ;
+    bdt:standardRef "DL 572-2010 §5.3" .
+
+# ── 三比值诊断结论（维3规则维）──────────────────────────
+# CH4/H2 = 65/210 = 0.31 → 编码 0
+# C2H2/C2H4 = 8.5/55 = 0.15 → 编码 1
+# C2H4/C2H6 = 55/42 = 1.31 → 编码 1
+# 三比值编码 (0,1,1) → 故障类型：低能量密度局部放电（含电弧放电）
+
+inst:T2_DGA_Diagnosis a :DGADiagnosis , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2-DGA三比值诊断结论" ;
+    :diagnosisMethod "IEC三比值法" ;
+    :ratio_CH4_H2 0.31 ;
+    :ratio_C2H2_C2H4 0.15 ;
+    :ratio_C2H4_C2H6 1.31 ;
+    :ratioCode "0,1,1" ;
+    :diagnosisConclusion "低能量密度放电（局部放电）" ;
+    :diagnosisDate "2026-04-10"^^xsd:date ;
+    :governedBy :DL_T722_ThreeRatioMethod ;
+    :indicatesFailure :LowEnergyDischargeFault ;
+    :triggersAction inst:T2_MaintenanceAction ;
+    bdt:standardRef "DL/T 722-2014 §5.1" ;
+    bdt:confidence 0.82 .
+
+inst:T2_MaintenanceAction a :ConditionBasedInspection , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T2缩短DGA检测周期" ;
+    :actionDescription "缩短 DGA 检测周期至 1 个月，连续监测跟踪变化趋势" ;
+    :actionPriority "一般" ;
+    :governedBy :DL_572_RunningProcedure ;
+    bdt:standardRef "DL 572-2010 §8.3" .
+
+# ── 关联故障模式（维4知识维）────────────────────────────
+
+inst:T2 :indicatesFailure :LowEnergyDischargeFault .
+
+
+# ============================================================
+# ██████  T3：35kV 双绕组变压器（T3_HEAT — 热故障场景）
+# ============================================================
+# 原型参数：GB/T 6451-2015 表3
+#   S11-10000/35，10MVA，YNd11，35/10.5kV
+#   Uk=6.0%，P0=10.8kW，Pk=65kW，I0=0.3%
+# 模拟场景：磁路热故障（CO/CO2 偏高，C2H4 接近注意值）
+# ============================================================
+
+inst:T3 a bdt:TwoWindingTransformer , cim:PowerTransformer , owl:NamedIndividual ;
+    cim:IdentifiedObject.mRID "550e8400-e29b-41d4-a716-446655440003" ;
+    cim:IdentifiedObject.name "3号变压器" ;
+    cim:IdentifiedObject.description "某 35kV 变电站变压器，CO/CO2 偏高，疑似固体绝缘热老化" ;
+    cim:PowerTransformer.vectorGroup "YNd11" ;
+    bdt:PowerTransformer.coolingType "ONAN" ;
+    bdt:PowerTransformer.installationYear "2005"^^xsd:gYear ;
+    bdt:PowerTransformer.manufacturerName "西安变压器" ;
+    bdt:PowerTransformer.serialNumber "XA-2005-0889" ;
+    :hasPart inst:T3_Tank , inst:T3_Core ;
+    cim:PowerTransformer.PowerTransformerEnd inst:T3_End_H , inst:T3_End_L ;
+    :hasCurrentState inst:T3_State_Degraded ;
+    :hasMonitoringQuantity inst:T3_DGA_CO , inst:T3_DGA_CO2 ,
+                           inst:T3_DGA_C2H4 , inst:T3_DGA_CH4 ,
+                           inst:T3_OilAge ;
+    bdt:confidence 1.0 .
+
+inst:T3_End_H a cim:PowerTransformerEnd , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3高压端" ;
+    bdt:PowerTransformerEnd.windingNumber 1 ;
+    cim:PowerTransformerEnd.ratedU 35.0 ;
+    cim:PowerTransformerEnd.ratedS 10.0 ;
+    cim:PowerTransformerEnd.connectionKind "YN" ;
+    bdt:PowerTransformerEnd.impedanceVoltage_pct 6.0 ;
+    bdt:PowerTransformerEnd.noLoadLoss_kW 10.8 ;
+    bdt:PowerTransformerEnd.loadLoss_kW 65.0 ;
+    bdt:PowerTransformerEnd.noLoadCurrent_pct 0.3 ;
+    bdt:PowerTransformerEnd.voltageLevel_kV 35.0 ;
+    bdt:standardRef "GB/T 6451-2015 表3" .
+
+inst:T3_End_L a cim:PowerTransformerEnd , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3低压端" ;
+    bdt:PowerTransformerEnd.windingNumber 2 ;
+    cim:PowerTransformerEnd.ratedU 10.5 ;
+    cim:PowerTransformerEnd.ratedS 10.0 ;
+    cim:PowerTransformerEnd.connectionKind "d11" .
+
+inst:T3_Tank a :TransformerTank , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3油箱" .
+
+inst:T3_Core a :MagneticCore , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3铁芯" .
+
+# ── 劣化状态（运行21年，接近寿命末期）─────────────────
+
+inst:T3_State_Degraded a :AbnormalOperationState , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3劣化状态-固体绝缘老化" ;
+    :assessmentDate "2026-04-05"^^xsd:date ;
+    :stateSeverityLevel "一般缺陷" ;
+    :hasDegradationIndicator inst:T3_InsulationAgingIndicator ;
+    bdt:standardRef "DL 572-2010 §6.1" .
+
+inst:T3_InsulationAgingIndicator a :InsulationAgingIndex , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3绝缘老化指数" ;
+    :estimatedRemainingLife_year 3.0 ;
+    :agingMechanism "高温加速热老化" ;
+    bdt:standardRef "GB/T 1094.7-2008 §7.3" .
+
+# ── DGA 监测量（维2）────────────────────────────────────
+# CO/CO2 比值 = 580/4800 = 0.12（正常<0.1 注意值，偏高预示固体绝缘分解）
+
+inst:T3_DGA_CO a :DGA_CO , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3一氧化碳含量" ;
+    :measuredValue 580.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-04-05"^^xsd:date ;
+    :thresholdAttentionValue 300.0 ;
+    :exceedsThreshold true ;
+    :measuredFor inst:T3 ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+inst:T3_DGA_CO2 a :DGA_CO2 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3二氧化碳含量" ;
+    :measuredValue 4800.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-04-05"^^xsd:date ;
+    :thresholdAttentionValue 2500.0 ;
+    :exceedsThreshold true ;
+    :measuredFor inst:T3 ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+inst:T3_DGA_C2H4 a :DGA_C2H4 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3乙烯含量" ;
+    :measuredValue 88.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-04-05"^^xsd:date ;
+    :thresholdAttentionValue 100.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T3 ;
+    rdfs:comment "C2H4 接近注意值，结合 CO/CO2 偏高，疑似中温热故障伴绝缘纸分解。" .
+
+inst:T3_DGA_CH4 a :DGA_CH4 , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3甲烷含量" ;
+    :measuredValue 72.0 ;
+    :unit "μL/L" ;
+    :measurementDate "2026-04-05"^^xsd:date ;
+    :thresholdAttentionValue 100.0 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T3 .
+
+inst:T3_OilAge a :OilAcidValue , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3油酸值（老化指标）" ;
+    :measuredValue 0.06 ;
+    :unit "mgKOH/g" ;
+    :measurementDate "2026-04-05"^^xsd:date ;
+    :thresholdAttentionValue 0.1 ;
+    :exceedsThreshold false ;
+    :measuredFor inst:T3 ;
+    bdt:standardRef "GB/T 7595-2017 表1" .
+
+# ── CO/CO2 比值诊断（维3规则维）────────────────────────
+
+inst:T3_DGA_Diagnosis a :DGADiagnosis , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3-CO/CO2比值诊断" ;
+    :diagnosisMethod "CO/CO2比值法" ;
+    :ratio_CO_CO2 0.121 ;
+    :diagnosisConclusion "固体绝缘热老化（纸绝缘分解），建议结合糠醛分析确认老化程度" ;
+    :diagnosisDate "2026-04-05"^^xsd:date ;
+    :governedBy :DL_T722_COCOMethod ;
+    :indicatesFailure :InsulationHotspotFault ;
+    :triggersAction inst:T3_FurfuralTest ;
+    bdt:standardRef "DL/T 722-2014 §5.3" ;
+    bdt:confidence 0.75 .
+
+inst:T3_FurfuralTest a :SpecialTest , owl:NamedIndividual ;
+    cim:IdentifiedObject.name "T3糠醛分析测试" ;
+    :actionDescription "采集油样进行糠醛（2-FAL）含量分析，评估绝缘纸老化程度" ;
+    :actionPriority "重要" ;
+    :governedBy :DL_T722_COCOMethod ;
+    bdt:standardRef "DL/T 722-2014 §5.3; GB/T 1094.7-2008 附录 A" .
+
+inst:T3 :indicatesFailure :InsulationHotspotFault ;
+         :coOccursWith :ThermalAging .

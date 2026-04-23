@@ -1,0 +1,1133 @@
+@prefix :     <urn:substation:ontology:> .
+@prefix cim:  <https://cim.ucaiug.io/ns#> .
+@prefix bdt:  <https://dtwin.local/ns/base#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+
+# ============================================================
+#  four_dim_ext.owl — 变压器四维本体扩展
+#  Step 1.1.3 产物
+#
+#  四维定义：
+#    维1 结构维 (Structure)  — 物理部件层次、材料、空间关系
+#    维2 状态维 (State)      — 运行参数、监测量、劣化指标
+#    维3 规则维 (Rule)       — 诊断判据、运维规程、保护逻辑
+#    维4 知识维 (Knowledge)  — 故障模式、因果链、故障演化
+#
+#  导入关系：本文件 owl:imports base_cim.ttl
+#
+#  来源标准：
+#    DL/T 722-2014  变压器油中溶解气体分析和判断导则
+#    DL 572-2010    电力变压器运行规程
+#    GB/T 1094.7-2008  油浸式变压器负载导则
+#    JB/T 501-2006  电力变压器试验导则
+#    IEEE C57.104   油中气体生成解释指南
+#    IEC 60599      油中溶解气体分析判断（IEC版）
+#    油浸式变压器非电量保护技术规范
+# ============================================================
+
+<urn:substation:ontology:> a owl:Ontology ;
+    owl:imports <https://dtwin.local/ns/base#Ontology> ;
+    dct:title "变压器四维本体扩展层" ;
+    dct:description "在 IEC CIM 基础层之上，以四维模型扩展变压器知识，覆盖物理结构、运行状态、诊断规则、故障知识。" ;
+    dct:created "2026-04-21" ;
+    owl:versionInfo "0.1.0" .
+
+
+# ============================================================
+# ██████ 维1：结构维 (Structure Dimension)
+# 物理部件层次、材料特性、装配关系
+# ============================================================
+
+:PhysicalComponent a owl:Class ;
+    rdfs:label "物理部件"@zh ;
+    rdfs:comment "变压器可识别的物理子系统或部件，构成结构维的基本单元。" .
+
+# ── 一级部件 ──────────────────────────────────────────────
+
+:TransformerTank a owl:Class ;
+    rdfs:subClassOf :PhysicalComponent ;
+    rdfs:label "油箱"@zh ;
+    rdfs:comment """
+        承载铁芯、绕组及绝缘油的金属容器，分片式/钟罩式。
+        DL 572-2010 §5.1：巡检包含油箱密封、接地、外观检查。
+    """ ;
+    bdt:standardRef "DL 572-2010 §5.1" .
+
+:MagneticCore a owl:Class ;
+    rdfs:subClassOf :PhysicalComponent ;
+    rdfs:label "铁芯"@zh ;
+    rdfs:comment """
+        由硅钢片叠装而成，构成磁路。主要产生磁滞和涡流损耗（空载损耗来源）。
+        GB/T 6451-2015 §5.2：空载损耗与铁芯材质、叠片工艺直接相关。
+    """ ;
+    bdt:standardRef "GB/T 6451-2015 §5.2" .
+
+:Winding a owl:Class ;
+    rdfs:subClassOf :PhysicalComponent ;
+    rdfs:label "绕组"@zh ;
+    rdfs:comment "变压器的电磁转换线圈，分高压/中压/低压绕组，采用油纸绝缘（A级）。" .
+
+:HighVoltageWinding a owl:Class ;
+    rdfs:subClassOf :Winding ;
+    rdfs:label "高压绕组"@zh ;
+    rdfs:comment "额定电压最高的绕组，通常为内屏蔽绕组结构。" .
+
+:MediumVoltageWinding a owl:Class ;
+    rdfs:subClassOf :Winding ;
+    rdfs:label "中压绕组"@zh ;
+    rdfs:comment "三绕组变压器的中间电压绕组，常为自耦型的公共绕组。" .
+
+:LowVoltageWinding a owl:Class ;
+    rdfs:subClassOf :Winding ;
+    rdfs:label "低压绕组"@zh ;
+    rdfs:comment "额定电压最低的绕组，三角形联结时承受最高安匝应力。" .
+
+:Bushing a owl:Class ;
+    rdfs:subClassOf :PhysicalComponent ;
+    rdfs:label "套管"@zh ;
+    rdfs:comment """
+        将导电体穿过油箱壁并与外部电路连接的绝缘装置。
+        分油纸电容型、充气型、干式等。
+        DL/T 1539-2016：套管选用导则；GB 4109-2008：技术要求。
+    """ ;
+    bdt:standardRef "DL/T 1539-2016; GB 4109-2008" .
+
+:TapChangerUnit a owl:Class ;
+    rdfs:subClassOf :PhysicalComponent ;
+    rdfs:label "分接开关组件"@zh ;
+    rdfs:comment """
+        实现绕组匝数切换的机械-电气装置，分有载（OLTC）和无励磁（DETC）两类。
+        GB 10230 性能和试验要求；DL/T 1805-2018 选用导则。
+    """ ;
+    bdt:standardRef "GB 10230; DL/T 1805-2018" .
+
+:CoolingSystem a owl:Class ;
+    rdfs:subClassOf :PhysicalComponent ;
+    rdfs:label "冷却系统"@zh ;
+    rdfs:comment """
+        控制变压器热平衡的装置，冷却方式决定额定容量。
+        GB 1094.1-2013 §11：ONAN / ONAF / OFAF / ODAF 冷却方式代码。
+    """ ;
+    bdt:standardRef "GB 1094.1-2013 §11" .
+
+:RadiatorUnit a owl:Class ;
+    rdfs:subClassOf :CoolingSystem ;
+    rdfs:label "散热器（片式散热）"@zh ;
+    rdfs:comment "ONAN/ONAF 冷却方式中的翅片式散热装置。" .
+
+:CoolingFan a owl:Class ;
+    rdfs:subClassOf :CoolingSystem ;
+    rdfs:label "冷却风扇"@zh ;
+    rdfs:comment "ONAF 及以上冷却方式中强迫风冷的机械风扇。" .
+
+:OilPump a owl:Class ;
+    rdfs:subClassOf :CoolingSystem ;
+    rdfs:label "油泵"@zh ;
+    rdfs:comment "OFAF/ODAF 冷却方式中强迫油循环的离心泵。" .
+
+:ConservatorTank a owl:Class ;
+    rdfs:subClassOf :PhysicalComponent ;
+    rdfs:label "储油柜"@zh ;
+    rdfs:comment """
+        安装于油箱顶部，维持油面压力、补偿热膨胀，内含胶囊或隔膜隔绝潮气。
+        DL 572-2010 §5.1：巡检检查油位计读数。
+    """ ;
+    bdt:standardRef "DL 572-2010 §5.1" .
+
+:MoistureAbsorber a owl:Class ;
+    rdfs:subClassOf :PhysicalComponent ;
+    rdfs:label "呼吸器（吸湿器）"@zh ;
+    rdfs:comment "防止潮气进入变压器，内含硅胶干燥剂，定期更换。DL 572-2010 §5.1." ;
+    bdt:standardRef "DL 572-2010 §5.1" .
+
+# ── 保护装置 ──────────────────────────────────────────────
+
+:ProtectionDevice a owl:Class ;
+    rdfs:subClassOf :PhysicalComponent ;
+    rdfs:label "保护装置"@zh ;
+    rdfs:comment "检测异常状态并触发报警或跳闸的装置。" .
+
+:GasRelay a owl:Class ;
+    rdfs:subClassOf :ProtectionDevice ;
+    rdfs:label "气体继电器（瓦斯继电器）"@zh ;
+    rdfs:comment """
+        检测油箱内气体积聚或油流冲击，分轻瓦斯（报警）和重瓦斯（跳闸）两档。
+        JB/T 9647-1999；非电量保护技术规范 §4.1。
+    """ ;
+    bdt:standardRef "JB/T 9647-1999; 非电量保护技术规范 §4.1" .
+
+:PressureReliefValve a owl:Class ;
+    rdfs:subClassOf :ProtectionDevice ;
+    rdfs:label "压力释放阀"@zh ;
+    rdfs:comment "当油箱内压力超限时快速泄压，防止油箱爆裂。JB/T 7065-2015." ;
+    bdt:standardRef "JB/T 7065-2015" .
+
+:OilTemperatureThermometer a owl:Class ;
+    rdfs:subClassOf :ProtectionDevice ;
+    rdfs:label "油温计（顶层油温）"@zh ;
+    rdfs:comment """
+        测量顶层油温，设报警值（通常 85°C）和跳闸值（通常 95°C）。
+        DL 572-2010 §5.2；非电量保护技术规范 §4.3。
+    """ ;
+    bdt:standardRef "DL 572-2010 §5.2; 非电量保护技术规范 §4.3" .
+
+:WindingTemperatureIndicator a owl:Class ;
+    rdfs:subClassOf :ProtectionDevice ;
+    rdfs:label "绕组温度计（热模拟）"@zh ;
+    rdfs:comment """
+        基于顶层油温 + 负载电流热模拟计算绕组最热点温度。
+        非电量保护技术规范 §4.4；报警 100°C / 跳闸 110°C（参考值）。
+    """ ;
+    bdt:standardRef "非电量保护技术规范 §4.4" .
+
+:OilLevelIndicator a owl:Class ;
+    rdfs:subClassOf :ProtectionDevice ;
+    rdfs:label "油位计"@zh ;
+    rdfs:comment "监测储油柜液位，低油位报警。DL 572-2010 §5.1." ;
+    bdt:standardRef "DL 572-2010 §5.1" .
+
+# ── 绝缘系统 ──────────────────────────────────────────────
+
+:InsulationSystem a owl:Class ;
+    rdfs:subClassOf :PhysicalComponent ;
+    rdfs:label "绝缘系统"@zh ;
+    rdfs:comment "变压器电气绝缘的总体，包括油纸绝缘、固体绝缘件、绝缘油。" .
+
+:TransformerOil a owl:Class ;
+    rdfs:subClassOf :InsulationSystem ;
+    rdfs:label "绝缘油"@zh ;
+    rdfs:comment """
+        矿物绝缘油或天然酯，同时作为冷却介质。
+        GB/T 2536-2011 变压器油标准；GB/T 7595-2017 运行中油质量。
+    """ ;
+    bdt:standardRef "GB/T 2536-2011; GB/T 7595-2017" .
+
+:PaperInsulation a owl:Class ;
+    rdfs:subClassOf :InsulationSystem ;
+    rdfs:label "油浸纸绝缘"@zh ;
+    rdfs:comment """
+        绕组主绝缘材料，热老化为不可逆过程（A级绝缘，热寿命终止温度约 98°C 热点）。
+        GB/T 1094.7-2008 §2：绝缘老化速率与热点温度关系。
+    """ ;
+    bdt:standardRef "GB/T 1094.7-2008 §2" .
+
+# ── 结构维数据属性 ─────────────────────────────────────────
+
+:PhysicalComponent.serialNo a owl:DatatypeProperty ;
+    rdfs:domain :PhysicalComponent ;
+    rdfs:range xsd:string ;
+    rdfs:label "部件序列号"@zh .
+
+:PhysicalComponent.installDate a owl:DatatypeProperty ;
+    rdfs:domain :PhysicalComponent ;
+    rdfs:range xsd:date ;
+    rdfs:label "安装日期"@zh .
+
+:PhysicalComponent.maintenanceCycle_month a owl:DatatypeProperty ;
+    rdfs:domain :PhysicalComponent ;
+    rdfs:range xsd:integer ;
+    rdfs:label "检修周期 (月)"@zh ;
+    rdfs:comment "该部件的标准预防性检修周期。DL 572-2010 附录。" ;
+    bdt:unit "月" ;
+    bdt:standardRef "DL 572-2010 附录" .
+
+:Winding.conductorMaterial a owl:DatatypeProperty ;
+    rdfs:domain :Winding ;
+    rdfs:range xsd:string ;
+    rdfs:label "导体材料"@zh ;
+    rdfs:comment "铜导线 (Cu) 或铝导线 (Al)。" .
+
+:Winding.designTemperature_C a owl:DatatypeProperty ;
+    rdfs:domain :Winding ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "设计温度 (°C)"@zh ;
+    bdt:unit "°C" .
+
+:TransformerOil.oilType a owl:DatatypeProperty ;
+    rdfs:domain :TransformerOil ;
+    rdfs:range xsd:string ;
+    rdfs:label "油品类型"@zh ;
+    rdfs:comment "矿物油 (Mineral) / 天然酯 (NaturalEster) / 合成酯 (SyntheticEster)。" .
+
+:TransformerOil.totalOilVolume_L a owl:DatatypeProperty ;
+    rdfs:domain :TransformerOil ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "总油量 (L)"@zh ;
+    bdt:unit "L" .
+
+
+# ============================================================
+# ██████ 维2：状态维 (State Dimension)
+# 运行状态等级、监测量、劣化指标
+# ============================================================
+
+:EquipmentState a owl:Class ;
+    rdfs:label "设备状态"@zh ;
+    rdfs:comment "变压器当前运行状态的等级分类。" .
+
+:NormalState a owl:Class ;
+    rdfs:subClassOf :EquipmentState ;
+    rdfs:label "正常状态"@zh ;
+    rdfs:comment "所有监测量在规程规定注意值以内，设备运行正常。" .
+
+:AlertState a owl:Class ;
+    rdfs:subClassOf :EquipmentState ;
+    rdfs:label "注意状态"@zh ;
+    rdfs:comment """
+        某监测量接近或达到注意值，需加强监测频率但可继续运行。
+        DL 572-2010 §6.1：一般缺陷对应状态。
+    """ ;
+    bdt:standardRef "DL 572-2010 §6.1" .
+
+:AbnormalState a owl:Class ;
+    rdfs:subClassOf :EquipmentState ;
+    rdfs:label "异常状态"@zh ;
+    rdfs:comment """
+        监测量超出注意值或出现明显劣化趋势，需限期消缺。
+        DL 572-2010 §6.1：严重缺陷对应状态。
+    """ ;
+    bdt:standardRef "DL 572-2010 §6.1" .
+
+:FaultState a owl:Class ;
+    rdfs:subClassOf :EquipmentState ;
+    rdfs:label "故障状态"@zh ;
+    rdfs:comment """
+        设备出现危及安全运行的故障，需立即停运处理。
+        DL 572-2010 §6.1：危急缺陷对应状态。
+    """ ;
+    bdt:standardRef "DL 572-2010 §6.1" .
+
+# ── 监测量 ────────────────────────────────────────────────
+
+:MonitoringQuantity a owl:Class ;
+    rdfs:label "监测量"@zh ;
+    rdfs:comment "对变压器状态进行量化描述的可测物理量或化学量。" .
+
+# 溶解气体分析（DGA）— DL/T 722-2014 / IEC 60599
+:DissolvedGasQuantity a owl:Class ;
+    rdfs:subClassOf :MonitoringQuantity ;
+    rdfs:label "溶解气体含量"@zh ;
+    rdfs:comment """
+        油中溶解气体的浓度（μL/L）。
+        DL/T 722-2014 §5.1：各气体注意值和判断规则。
+    """ ;
+    bdt:standardRef "DL/T 722-2014 §5" .
+
+:H2_Content a owl:Class ;
+    rdfs:subClassOf :DissolvedGasQuantity ;
+    rdfs:label "氢气含量 H₂ (μL/L)"@zh ;
+    rdfs:comment "局部放电和低能放电的特征气体。DL/T 722-2014：注意值 150 μL/L。" ;
+    bdt:attentionValue_uLL 150 ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+:CH4_Content a owl:Class ;
+    rdfs:subClassOf :DissolvedGasQuantity ;
+    rdfs:label "甲烷含量 CH₄ (μL/L)"@zh ;
+    rdfs:comment "热故障（中等过热 300~700°C）特征气体。注意值 100 μL/L（DL/T 722-2014）。" ;
+    bdt:attentionValue_uLL 100 ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+:C2H2_Content a owl:Class ;
+    rdfs:subClassOf :DissolvedGasQuantity ;
+    rdfs:label "乙炔含量 C₂H₂ (μL/L)"@zh ;
+    rdfs:comment """
+        高能电弧放电的特征气体，少量即需重视。
+        DL/T 722-2014：注意值 5 μL/L（330kV及以下），1 μL/L（500kV及以上）。
+    """ ;
+    bdt:attentionValue_uLL_below330kV 5 ;
+    bdt:attentionValue_uLL_above500kV 1 ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+:C2H4_Content a owl:Class ;
+    rdfs:subClassOf :DissolvedGasQuantity ;
+    rdfs:label "乙烯含量 C₂H₄ (μL/L)"@zh ;
+    rdfs:comment "高温过热（>700°C）特征气体。注意值 150 μL/L。" ;
+    bdt:attentionValue_uLL 150 ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+:C2H6_Content a owl:Class ;
+    rdfs:subClassOf :DissolvedGasQuantity ;
+    rdfs:label "乙烷含量 C₂H₆ (μL/L)"@zh ;
+    rdfs:comment "中低温过热（<300°C）特征气体。注意值 100 μL/L。" ;
+    bdt:attentionValue_uLL 100 ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+:CO_Content a owl:Class ;
+    rdfs:subClassOf :DissolvedGasQuantity ;
+    rdfs:label "一氧化碳含量 CO (μL/L)"@zh ;
+    rdfs:comment """
+        固体绝缘（纸）热老化特征气体。
+        DL/T 722-2014：注意值 300 μL/L；与 CO₂ 比值用于判断固体绝缘劣化程度。
+    """ ;
+    bdt:attentionValue_uLL 300 ;
+    bdt:standardRef "DL/T 722-2014 表1 表2" .
+
+:CO2_Content a owl:Class ;
+    rdfs:subClassOf :DissolvedGasQuantity ;
+    rdfs:label "二氧化碳含量 CO₂ (μL/L)"@zh ;
+    rdfs:comment """
+        固体绝缘正常老化的背景气体，也是热故障产物。
+        注意值 2500 μL/L。CO/CO₂ < 0.1 通常表示正常老化。
+    """ ;
+    bdt:attentionValue_uLL 2500 ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+:TDCG a owl:Class ;
+    rdfs:subClassOf :DissolvedGasQuantity ;
+    rdfs:label "总可燃气体含量 TDCG (μL/L)"@zh ;
+    rdfs:comment """
+        H₂+CH₄+C₂H₂+C₂H₄+C₂H₆+CO 的总和，IEEE C57.104 使用。
+        Level 1: ≤720; Level 2: 721~1920; Level 3: 1921~4630; Level 4: >4630。
+    """ ;
+    bdt:standardRef "IEEE C57.104 Table 2" .
+
+# 油质参数 — GB/T 7595-2017
+:OilQualityParameter a owl:Class ;
+    rdfs:subClassOf :MonitoringQuantity ;
+    rdfs:label "油质参数"@zh ;
+    rdfs:comment "反映绝缘油物理化学状态的参数。GB/T 7595-2017 运行中变压器油质量。" ;
+    bdt:standardRef "GB/T 7595-2017" .
+
+:OilDielectricStrength a owl:Class ;
+    rdfs:subClassOf :OilQualityParameter ;
+    rdfs:label "油介电强度 (kV)"@zh ;
+    rdfs:comment """
+        击穿电压，反映油中水分和杂质含量。
+        GB/T 7595-2017：110kV及以上运行中变压器油 ≥40 kV（工频，2.5mm间隙）。
+    """ ;
+    bdt:limitValue_kV_110kV_above 40 ;
+    bdt:standardRef "GB/T 7595-2017 表1" .
+
+:OilAcidValue a owl:Class ;
+    rdfs:subClassOf :OilQualityParameter ;
+    rdfs:label "油酸值 (mgKOH/g)"@zh ;
+    rdfs:comment """
+        油氧化老化程度指标。GB/T 7595-2017：运行中 ≤0.1 mgKOH/g。
+    """ ;
+    bdt:limitValue_mgKOH_per_g 0.1 ;
+    bdt:standardRef "GB/T 7595-2017 表1" .
+
+:OilMoistureContent a owl:Class ;
+    rdfs:subClassOf :OilQualityParameter ;
+    rdfs:label "油含水量 (mg/L)"@zh ;
+    rdfs:comment """
+        油中溶解水分，影响介电强度。GB/T 7595-2017：110kV运行中 ≤35 mg/L；
+        330kV及以上 ≤25 mg/L。
+    """ ;
+    bdt:standardRef "GB/T 7595-2017 表1" .
+
+:OilDielectricLoss a owl:Class ;
+    rdfs:subClassOf :OilQualityParameter ;
+    rdfs:label "油介质损耗因数 tanδ (%)"@zh ;
+    rdfs:comment """
+        90°C 测量，反映油中极性杂质含量。
+        GB/T 7595-2017：运行中 ≤1%（90°C）。
+    """ ;
+    bdt:limitValue_pct_at90C 1.0 ;
+    bdt:standardRef "GB/T 7595-2017 表1" .
+
+# 热参数 — GB/T 1094.7-2008 / DL 572-2010
+:ThermalParameter a owl:Class ;
+    rdfs:subClassOf :MonitoringQuantity ;
+    rdfs:label "热参数"@zh ;
+    rdfs:comment "反映变压器热状态的温度类参数。" .
+
+:TopOilTemperature a owl:Class ;
+    rdfs:subClassOf :ThermalParameter ;
+    rdfs:label "顶层油温 (°C)"@zh ;
+    rdfs:comment """
+        最能反映热平衡状态的运行监测量。
+        DL 572-2010 §5.2：正常运行顶层油温 ≤85°C（报警），≤95°C（跳闸）。
+        非电量保护规范 §4.3：温控器设定报警/跳闸整定值。
+    """ ;
+    bdt:alarmValue_C 85 ;
+    bdt:tripValue_C 95 ;
+    bdt:standardRef "DL 572-2010 §5.2; 非电量保护技术规范 §4.3" .
+
+:WindingHotSpotTemperature a owl:Class ;
+    rdfs:subClassOf :ThermalParameter ;
+    rdfs:label "绕组热点温度 (°C)"@zh ;
+    rdfs:comment """
+        绕组最高点温度，不可直接测量，由热模型计算。
+        GB/T 1094.7-2008 §7.2：正常老化速率基准温度 98°C（A级绝缘）。
+        热点温度 >140°C 时老化速率急剧加速。
+    """ ;
+    bdt:normalAgingTemp_C 98 ;
+    bdt:standardRef "GB/T 1094.7-2008 §7.2" .
+
+:WindingTemperature a owl:Class ;
+    rdfs:subClassOf :ThermalParameter ;
+    rdfs:label "绕组温度（热模拟计）(°C)"@zh ;
+    rdfs:comment """
+        由绕组温度计（热模拟装置）指示的近似热点温度。
+        非电量保护规范 §4.4：报警 100°C / 跳闸 110°C（推荐整定值）。
+    """ ;
+    bdt:alarmValue_C 100 ;
+    bdt:tripValue_C 110 ;
+    bdt:standardRef "非电量保护技术规范 §4.4" .
+
+:ThermalAgeingIndex a owl:Class ;
+    rdfs:subClassOf :ThermalParameter ;
+    rdfs:label "热老化指数"@zh ;
+    rdfs:comment """
+        以正常温度（98°C）下的老化速率为基准 1.0，
+        实际老化速率 V = exp[15000/(110+273) - 15000/(θH+273)]。
+        GB/T 1094.7-2008 附录 A。
+    """ ;
+    bdt:standardRef "GB/T 1094.7-2008 附录A" .
+
+# 电气参数
+:ElectricalParameter a owl:Class ;
+    rdfs:subClassOf :MonitoringQuantity ;
+    rdfs:label "电气参数"@zh .
+
+:PartialDischargeLevel a owl:Class ;
+    rdfs:subClassOf :ElectricalParameter ;
+    rdfs:label "局部放电量 (pC)"@zh ;
+    rdfs:comment """
+        绝缘内部局部缺陷引发的放电。
+        GB 1094.3-2017：出厂试验允许局放量 ≤100 pC（110kV）、≤300 pC（35kV）。
+        DL/T 1534-2016：运行中特高频（UHF）局放检测。
+    """ ;
+    bdt:standardRef "GB 1094.3-2017; DL/T 1534-2016" .
+
+:InsulationResistance a owl:Class ;
+    rdfs:subClassOf :ElectricalParameter ;
+    rdfs:label "绝缘电阻 (MΩ)"@zh ;
+    rdfs:comment """
+        吸收比 R60s/R15s ≥ 1.3；极化指数 R10min/R1min ≥ 1.5。
+        JB/T 501-2006 §5.8；DL/T 272-2012 §5.3.1。
+    """ ;
+    bdt:standardRef "JB/T 501-2006 §5.8; DL/T 272-2012 §5.3" .
+
+:DielectricLossFactor_Winding a owl:Class ;
+    rdfs:subClassOf :ElectricalParameter ;
+    rdfs:label "绕组介质损耗因数 tanδ (%)"@zh ;
+    rdfs:comment """
+        20°C 下测量，反映绕组绝缘状态。
+        DL/T 272-2012：110kV变压器 tanδ ≤ 0.8%（20°C，出厂值）；
+        运行中若超过初始值 50% 应引起注意。
+    """ ;
+    bdt:standardRef "DL/T 272-2012 §5.3" .
+
+# 机械参数
+:MechanicalParameter a owl:Class ;
+    rdfs:subClassOf :MonitoringQuantity ;
+    rdfs:label "机械参数"@zh .
+
+:VibrationLevel a owl:Class ;
+    rdfs:subClassOf :MechanicalParameter ;
+    rdfs:label "振动加速度 (mm/s²)"@zh ;
+    rdfs:comment """
+        铁芯或油箱表面振动，与磁致伸缩和绕组夹紧力相关。
+        DL/T 1540-2016：运行振动测量方法。
+    """ ;
+    bdt:standardRef "DL/T 1540-2016" .
+
+:NoiseLevel a owl:Class ;
+    rdfs:subClassOf :MechanicalParameter ;
+    rdfs:label "噪声 (dB(A))"@zh ;
+    rdfs:comment "GB/T 1094.10-2003：声级测定方法；异常噪声提示铁芯松动或绕组变形。" ;
+    bdt:standardRef "GB/T 1094.10-2003" .
+
+# ── 劣化指标 ──────────────────────────────────────────────
+
+:DegradationIndicator a owl:Class ;
+    rdfs:label "劣化指标"@zh ;
+    rdfs:comment "反映设备长期劣化趋势的综合指标（非单次测量值）。" .
+
+:InsulationAgingDegree a owl:Class ;
+    rdfs:subClassOf :DegradationIndicator ;
+    rdfs:label "绝缘老化程度"@zh ;
+    rdfs:comment """
+        基于 CO、CO₂ 含量及其比值，结合糠醛分析评估纸绝缘老化。
+        CO/CO₂ > 0.3 提示严重固体绝缘过热。
+        糠醛含量 > 4 mg/L 提示纸绝缘严重老化（DL/T 722-2014 附录）。
+    """ ;
+    bdt:standardRef "DL/T 722-2014 附录D" .
+
+:RemainingLifeIndex a owl:Class ;
+    rdfs:subClassOf :DegradationIndicator ;
+    rdfs:label "剩余寿命指数"@zh ;
+    rdfs:comment """
+        基于热老化积累计算的剩余可用寿命。
+        GB/T 1094.7-2008 附录 A：正常寿命定义为 98°C 连续运行约 20 年。
+    """ ;
+    bdt:standardRef "GB/T 1094.7-2008 附录A" .
+
+# ── 状态维数据属性 ─────────────────────────────────────────
+
+:MonitoringQuantity.measuredValue a owl:DatatypeProperty ;
+    rdfs:domain :MonitoringQuantity ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "测量值"@zh .
+
+:MonitoringQuantity.measuredAt a owl:DatatypeProperty ;
+    rdfs:domain :MonitoringQuantity ;
+    rdfs:range xsd:dateTime ;
+    rdfs:label "测量时间"@zh .
+
+:MonitoringQuantity.unit a owl:DatatypeProperty ;
+    rdfs:domain :MonitoringQuantity ;
+    rdfs:range xsd:string ;
+    rdfs:label "计量单位"@zh .
+
+:MonitoringQuantity.measurementMethod a owl:DatatypeProperty ;
+    rdfs:domain :MonitoringQuantity ;
+    rdfs:range xsd:string ;
+    rdfs:label "检测方法"@zh ;
+    rdfs:comment "如：在线/离线 DGA、脉冲电流法 PD 检测、频域介电谱（FDS）等。" .
+
+bdt:attentionValue_uLL a owl:DatatypeProperty ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "注意值 (μL/L)"@zh ;
+    rdfs:comment "DL/T 722-2014 定义：超过此值需增加监测频率。" ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+bdt:alarmValue_C a owl:DatatypeProperty ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "报警整定值 (°C)"@zh ;
+    bdt:unit "°C" .
+
+bdt:tripValue_C a owl:DatatypeProperty ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "跳闸整定值 (°C)"@zh ;
+    bdt:unit "°C" .
+
+
+# ============================================================
+# ██████ 维3：规则维 (Rule Dimension)
+# 诊断判据、运维规程、保护逻辑
+# ============================================================
+
+:DiagnosticRule a owl:Class ;
+    rdfs:label "诊断规则"@zh ;
+    rdfs:comment "将监测量映射到故障类型或处置建议的条件-结论对。" .
+
+# ── DGA 诊断方法 ───────────────────────────────────────────
+
+:DGADiagnosticMethod a owl:Class ;
+    rdfs:subClassOf :DiagnosticRule ;
+    rdfs:label "DGA 诊断方法"@zh ;
+    rdfs:comment "基于油中溶解气体分析的故障诊断方法体系。DL/T 722-2014 §6。" ;
+    bdt:standardRef "DL/T 722-2014 §6" .
+
+:ThreeRatioMethod a owl:Class ;
+    rdfs:subClassOf :DGADiagnosticMethod ;
+    rdfs:label "三比值法"@zh ;
+    rdfs:comment """
+        IEC 三比值法：计算 C₂H₂/C₂H₄、CH₄/H₂、C₂H₄/C₂H₆ 三个比值，
+        查表得故障类型编码。DL/T 722-2014 §6.1 / IEC 60599 §6.2。
+        故障类型：正常(000)、局部放电(100)、低能放电(110)、
+                  高能放电(010/011)、低温过热(020)、中温过热(120)、高温过热(021/022)。
+    """ ;
+    bdt:standardRef "DL/T 722-2014 §6.1; IEC 60599 §6.2" .
+
+:ThreeRatioMethod.ratio1_C2H2_C2H4 a owl:DatatypeProperty ;
+    rdfs:domain :ThreeRatioMethod ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "比值1：C₂H₂/C₂H₄"@zh .
+
+:ThreeRatioMethod.ratio2_CH4_H2 a owl:DatatypeProperty ;
+    rdfs:domain :ThreeRatioMethod ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "比值2：CH₄/H₂"@zh .
+
+:ThreeRatioMethod.ratio3_C2H4_C2H6 a owl:DatatypeProperty ;
+    rdfs:domain :ThreeRatioMethod ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "比值3：C₂H₄/C₂H₆"@zh .
+
+:DuvalTriangleMethod a owl:Class ;
+    rdfs:subClassOf :DGADiagnosticMethod ;
+    rdfs:label "Duval 三角形法"@zh ;
+    rdfs:comment """
+        将 CH₄/(CH₄+C₂H₄+C₂H₂)、C₂H₄/(CH₄+C₂H₄+C₂H₂)、
+        C₂H₂/(CH₄+C₂H₄+C₂H₂) 三个百分比映射到六边形区域。
+        IEEE C57.104 §7.1；IEC 60599 附录 A。
+        区域：D1（低能放电）、D2（高能放电）、T1(<300°C)、T2(300~700°C)、T3(>700°C)、PD（局放）、DT（混合）。
+    """ ;
+    bdt:standardRef "IEEE C57.104 §7.1; IEC 60599 附录A" .
+
+:RogersRatioMethod a owl:Class ;
+    rdfs:subClassOf :DGADiagnosticMethod ;
+    rdfs:label "Rogers 比值法"@zh ;
+    rdfs:comment """
+        四比值法，使用 CH₄/H₂、C₂H₆/CH₄、C₂H₄/C₂H₆、C₂H₂/C₂H₄。
+        IEEE C57.104 早期版本使用，现多作为三比值法的补充。
+    """ ;
+    bdt:standardRef "IEEE C57.104" .
+
+:TDCGCriteria a owl:Class ;
+    rdfs:subClassOf :DGADiagnosticMethod ;
+    rdfs:label "TDCG 四级评估准则"@zh ;
+    rdfs:comment """
+        IEEE C57.104 基于总可燃气体（TDCG）的四级评估：
+        Level 1（≤720 μL/L）：正常，年度抽样；
+        Level 2（721~1920 μL/L）：注意，季度抽样；
+        Level 3（1921~4630 μL/L）：异常，月度抽样，评估停运；
+        Level 4（>4630 μL/L）：危急，立即评估停运。
+    """ ;
+    bdt:standardRef "IEEE C57.104 Table 2" .
+
+:CO_CO2_RatioRule a owl:Class ;
+    rdfs:subClassOf :DGADiagnosticMethod ;
+    rdfs:label "CO/CO₂ 比值判断固体绝缘"@zh ;
+    rdfs:comment """
+        DL/T 722-2014 §6.3：CO/CO₂ 比值判断固体绝缘（纸）受热劣化程度。
+        < 0.1：正常老化背景；0.1~0.3：轻微固体绝缘过热；> 0.3：严重过热。
+    """ ;
+    bdt:standardRef "DL/T 722-2014 §6.3" .
+
+# ── 阈值判据体系 ──────────────────────────────────────────
+
+:ThresholdCriterion a owl:Class ;
+    rdfs:label "阈值判据"@zh ;
+    rdfs:comment "将监测量的数值范围映射到状态等级的判断准则。" .
+
+:AttentionThreshold a owl:Class ;
+    rdfs:subClassOf :ThresholdCriterion ;
+    rdfs:label "注意值（下限）"@zh ;
+    rdfs:comment "超过该值需增加监测频率，DL/T 722-2014 §5.1 定义。" ;
+    bdt:standardRef "DL/T 722-2014 §5.1" .
+
+:WarningThreshold a owl:Class ;
+    rdfs:subClassOf :ThresholdCriterion ;
+    rdfs:label "警告值（中限）"@zh ;
+    rdfs:comment "超过该值需制定消缺计划，达到异常状态。" .
+
+:ActionThreshold a owl:Class ;
+    rdfs:subClassOf :ThresholdCriterion ;
+    rdfs:label "动作值（上限）"@zh ;
+    rdfs:comment "超过该值需立即停运处理。" .
+
+:ThresholdCriterion.quantityType a owl:DatatypeProperty ;
+    rdfs:domain :ThresholdCriterion ;
+    rdfs:range xsd:string ;
+    rdfs:label "判据所针对的监测量类型"@zh .
+
+:ThresholdCriterion.thresholdValue a owl:DatatypeProperty ;
+    rdfs:domain :ThresholdCriterion ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "阈值数值"@zh .
+
+:ThresholdCriterion.applicableVoltageLevel a owl:DatatypeProperty ;
+    rdfs:domain :ThresholdCriterion ;
+    rdfs:range xsd:string ;
+    rdfs:label "适用电压等级"@zh ;
+    rdfs:comment "如 '330kV及以下'、'500kV及以上'，DL/T 722-2014 注意值按电压等级分档。" ;
+    bdt:standardRef "DL/T 722-2014 表1" .
+
+# ── 运维规程 ──────────────────────────────────────────────
+
+:MaintenanceProcedure a owl:Class ;
+    rdfs:label "运维规程"@zh ;
+    rdfs:comment "标准化的运行维护程序，包含前提条件、操作步骤、验收标准。" .
+
+:RoutineInspection a owl:Class ;
+    rdfs:subClassOf :MaintenanceProcedure ;
+    rdfs:label "定期巡检"@zh ;
+    rdfs:comment """
+        按固定周期对变压器进行外观和仪表检查。
+        DL 572-2010 §5.1：有人值班每班至少巡检1次；
+        无人值班每周至少巡检1次。
+    """ ;
+    bdt:standardRef "DL 572-2010 §5.1" .
+
+:PreventiveMaintenance a owl:Class ;
+    rdfs:subClassOf :MaintenanceProcedure ;
+    rdfs:label "预防性试验"@zh ;
+    rdfs:comment """
+        按 DL/T 596-2021（预防性试验规程）规定周期进行的离线试验，
+        包括绝缘电阻、介损、DGA、油质等项目。
+    """ ;
+    bdt:standardRef "DL/T 596-2021" .
+
+:CorrectiveMaintenance a owl:Class ;
+    rdfs:subClassOf :MaintenanceProcedure ;
+    rdfs:label "消缺检修"@zh ;
+    rdfs:comment "针对已发现缺陷的限期消除作业，分一般/严重/危急缺陷。DL 572-2010 §6." ;
+    bdt:standardRef "DL 572-2010 §6" .
+
+:EmergencyShutdown a owl:Class ;
+    rdfs:subClassOf :MaintenanceProcedure ;
+    rdfs:label "紧急停运处置"@zh ;
+    rdfs:comment """
+        出现危急缺陷时立即停运的处置程序。
+        DL 572-2010 §6.3：危急缺陷包括变压器本体着火、严重漏油、重瓦斯动作等。
+    """ ;
+    bdt:standardRef "DL 572-2010 §6.3" .
+
+:OilSampling a owl:Class ;
+    rdfs:subClassOf :MaintenanceProcedure ;
+    rdfs:label "取油样 / DGA 采样"@zh ;
+    rdfs:comment """
+        采集绝缘油样品用于溶解气体分析。
+        DL/T 722-2014 §4：取样方法、容器要求、保存条件。
+        正常设备年度取样；状态异常时缩短周期至月度或周度。
+    """ ;
+    bdt:standardRef "DL/T 722-2014 §4" .
+
+:MaintenanceProcedure.preconditions a owl:DatatypeProperty ;
+    rdfs:domain :MaintenanceProcedure ;
+    rdfs:range xsd:string ;
+    rdfs:label "前提条件"@zh ;
+    rdfs:comment "执行该规程前必须满足的条件（如设备停电、许可工单等）。" .
+
+:MaintenanceProcedure.estimatedDuration_h a owl:DatatypeProperty ;
+    rdfs:domain :MaintenanceProcedure ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "预计工时 (h)"@zh ;
+    bdt:unit "h" .
+
+:MaintenanceProcedure.triggerCondition a owl:DatatypeProperty ;
+    rdfs:domain :MaintenanceProcedure ;
+    rdfs:range xsd:string ;
+    rdfs:label "触发条件描述"@zh ;
+    rdfs:comment "触发执行该规程的条件表达式（文本描述，后续可形式化为 SPARQL ASK）。" .
+
+# ── 保护逻辑 ──────────────────────────────────────────────
+
+:ProtectionLogic a owl:Class ;
+    rdfs:label "保护逻辑"@zh ;
+    rdfs:comment "非电量保护装置的动作逻辑，条件-动作格式。" .
+
+:GasRelayProtection a owl:Class ;
+    rdfs:subClassOf :ProtectionLogic ;
+    rdfs:label "气体（瓦斯）保护逻辑"@zh ;
+    rdfs:comment """
+        轻瓦斯（气体积累）→ 报警信号；
+        重瓦斯（油流冲击）→ 主保护跳闸（断路器）。
+        非电量保护技术规范 §4.1：动作时限 0s（重瓦斯直接跳闸）。
+    """ ;
+    bdt:standardRef "非电量保护技术规范 §4.1" .
+
+:OilTemperatureProtection a owl:Class ;
+    rdfs:subClassOf :ProtectionLogic ;
+    rdfs:label "油温保护逻辑"@zh ;
+    rdfs:comment """
+        顶层油温 ≥85°C → 报警；顶层油温 ≥95°C → 跳闸（或仅报警，视整定）。
+        非电量保护技术规范 §4.3。
+    """ ;
+    bdt:standardRef "非电量保护技术规范 §4.3" .
+
+:WindingTempProtection a owl:Class ;
+    rdfs:subClassOf :ProtectionLogic ;
+    rdfs:label "绕组温度保护逻辑"@zh ;
+    rdfs:comment """
+        绕组温度计 ≥100°C → 报警；≥110°C → 跳闸（推荐整定值）。
+        非电量保护技术规范 §4.4。
+    """ ;
+    bdt:standardRef "非电量保护技术规范 §4.4" .
+
+:PressureReliefProtection a owl:Class ;
+    rdfs:subClassOf :ProtectionLogic ;
+    rdfs:label "压力释放保护逻辑"@zh ;
+    rdfs:comment "压力释放阀动作 → 信号报警（可选跳闸）。非电量保护技术规范 §4.2." ;
+    bdt:standardRef "非电量保护技术规范 §4.2" .
+
+:ProtectionLogic.actionType a owl:DatatypeProperty ;
+    rdfs:domain :ProtectionLogic ;
+    rdfs:range xsd:string ;
+    rdfs:label "动作类型"@zh ;
+    rdfs:comment "alarm（报警信号）/ trip（跳闸出口）/ coolStart（启动冷却器）。" .
+
+:ProtectionLogic.timeDelay_s a owl:DatatypeProperty ;
+    rdfs:domain :ProtectionLogic ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "动作时限 (s)"@zh ;
+    bdt:unit "s" .
+
+
+# ============================================================
+# ██████ 维4：知识维 (Knowledge Dimension)
+# 故障模式、因果链、故障演化路径
+# ============================================================
+
+:FailureMode a owl:Class ;
+    rdfs:label "故障模式"@zh ;
+    rdfs:comment "变压器可能发生的具名故障类型，关联特征量和处置措施。" .
+
+# ── 绝缘故障 ──────────────────────────────────────────────
+
+:InsulationFailure a owl:Class ;
+    rdfs:subClassOf :FailureMode ;
+    rdfs:label "绝缘故障"@zh ;
+    rdfs:comment "绕组或绝缘部件因老化、过应力或污染导致的绝缘性能丧失。" .
+
+:PartialDischargeDefect a owl:Class ;
+    rdfs:subClassOf :InsulationFailure ;
+    rdfs:label "局部放电缺陷"@zh ;
+    rdfs:comment """
+        气泡、杂质或绝缘薄弱点引发的局部放电，产生 H₂ 为主的特征气体。
+        DGA 特征：H₂↑（为主），可能伴有 CH₄ 少量升高。
+        DL/T 722-2014 §6.1 编码：100（低能放电/局放）。
+    """ ;
+    bdt:dgaPattern "H2↑↑, CH4↑" ;
+    bdt:standardRef "DL/T 722-2014 §6.1" .
+
+:PaperAgingFailure a owl:Class ;
+    rdfs:subClassOf :InsulationFailure ;
+    rdfs:label "绝缘纸热老化"@zh ;
+    rdfs:comment """
+        纸纤维素热裂解，生成 CO 和 CO₂，同时聚合度（DP）下降。
+        DGA 特征：CO↑、CO₂↑（比值 CO/CO₂ > 0.3 提示严重过热）。
+        GB/T 1094.7-2008：热点 >120°C 时老化速率超过正常 5 倍以上。
+    """ ;
+    bdt:dgaPattern "CO↑, CO2↑, CO/CO2>0.3" ;
+    bdt:standardRef "GB/T 1094.7-2008; DL/T 722-2014 §6.3" .
+
+:ElectricalBreakdown a owl:Class ;
+    rdfs:subClassOf :InsulationFailure ;
+    rdfs:label "绝缘击穿（电气故障）"@zh ;
+    rdfs:comment """
+        高能电弧放电导致绝缘材料严重损毁，产生大量 C₂H₂。
+        DGA 特征：C₂H₂↑↑（>5 μL/L 即需重视），H₂↑、C₂H₄↑。
+        三比值编码：010/011（高能放电）。
+    """ ;
+    bdt:dgaPattern "C2H2↑↑, H2↑, C2H4↑" ;
+    bdt:standardRef "DL/T 722-2014 §6.1" .
+
+:MoistureIngress a owl:Class ;
+    rdfs:subClassOf :InsulationFailure ;
+    rdfs:label "受潮（水分侵入）"@zh ;
+    rdfs:comment """
+        吸湿器失效或密封不良导致水分进入绝缘系统，降低介电强度。
+        特征：油含水量↑、绝缘电阻↓、tanδ↑。
+    """ .
+
+# ── 热故障 ────────────────────────────────────────────────
+
+:ThermalFailure a owl:Class ;
+    rdfs:subClassOf :FailureMode ;
+    rdfs:label "热故障"@zh ;
+    rdfs:comment "因散热不足、过负载或接触不良引发的局部或整体过热。" .
+
+:LowTemperatureOverheat a owl:Class ;
+    rdfs:subClassOf :ThermalFailure ;
+    rdfs:label "低温过热 (<300°C)"@zh ;
+    rdfs:comment """
+        接触不良或磁路短路引发的低温局部过热。
+        DGA 特征：CH₄↑ 为主，H₂ 少量升高；三比值编码 020。
+    """ ;
+    bdt:dgaPattern "CH4↑, H2↑(轻微)" ;
+    bdt:standardRef "DL/T 722-2014 §6.1" .
+
+:MediumTemperatureOverheat a owl:Class ;
+    rdfs:subClassOf :ThermalFailure ;
+    rdfs:label "中温过热 (300~700°C)"@zh ;
+    rdfs:comment """
+        铁芯局部短路或绕组匝间接触不良导致中等温度过热。
+        DGA 特征：CH₄↑、C₂H₄↑，H₂ 可能升高；三比值编码 120。
+    """ ;
+    bdt:dgaPattern "CH4↑, C2H4↑" ;
+    bdt:standardRef "DL/T 722-2014 §6.1" .
+
+:HighTemperatureOverheat a owl:Class ;
+    rdfs:subClassOf :ThermalFailure ;
+    rdfs:label "高温过热 (>700°C)"@zh ;
+    rdfs:comment """
+        严重铁芯故障或绕组过热，危及绝缘安全。
+        DGA 特征：C₂H₄↑↑ 为主，CH₄↑，H₂↑；三比值编码 021/022。
+    """ ;
+    bdt:dgaPattern "C2H4↑↑, CH4↑, H2↑" ;
+    bdt:standardRef "DL/T 722-2014 §6.1" .
+
+:OverloadOperation a owl:Class ;
+    rdfs:subClassOf :ThermalFailure ;
+    rdfs:label "过负载运行"@zh ;
+    rdfs:comment """
+        长期超过额定容量运行导致绕组热点温度过高，加速绝缘老化。
+        GB/T 1094.7-2008 §8：事故过负载和正常过负载允许条件。
+    """ ;
+    bdt:standardRef "GB/T 1094.7-2008 §8" .
+
+# ── 机械故障 ──────────────────────────────────────────────
+
+:MechanicalFailure a owl:Class ;
+    rdfs:subClassOf :FailureMode ;
+    rdfs:label "机械故障"@zh ;
+    rdfs:comment "由短路冲击、运输振动或长期运行引起的结构机械损伤。" .
+
+:WindingDeformation a owl:Class ;
+    rdfs:subClassOf :MechanicalFailure ;
+    rdfs:label "绕组变形"@zh ;
+    rdfs:comment """
+        短路电流产生的电动力导致绕组轴向或径向变形，严重时匝间短路。
+        GB 1094.5-2008：承受短路能力试验和判断准则。
+        特征：短路阻抗变化 > 2%（110kV）或 > 1.5%（220kV及以上）应引起重视。
+    """ ;
+    bdt:standardRef "GB 1094.5-2008; JB/T 501-2006 §5.4" .
+
+:CoreLoosening a owl:Class ;
+    rdfs:subClassOf :MechanicalFailure ;
+    rdfs:label "铁芯松动"@zh ;
+    rdfs:comment "铁芯夹紧力不足导致硅钢片振动噪声增大，严重时产生环流加热。" .
+
+:TapChangerWear a owl:Class ;
+    rdfs:subClassOf :MechanicalFailure ;
+    rdfs:label "有载分接开关磨损"@zh ;
+    rdfs:comment """
+        OLTC 切换触头电弧烧蚀引起油中乙炔升高（切换室）。
+        需区分切换室渗漏还是主体故障。DL/T 1534-2016 局放检测可辅助判断。
+    """ ;
+    bdt:standardRef "DL/T 1534-2016" .
+
+:BushingDegradation a owl:Class ;
+    rdfs:subClassOf :MechanicalFailure ;
+    rdfs:label "套管劣化"@zh ;
+    rdfs:comment """
+        套管油纸绝缘受潮或端屏接地不良，导致 tanδ 升高或局放异常。
+        IEC 61464；GB/T 24624：套管油中 DGA 分析。
+    """ ;
+    bdt:standardRef "IEC 61464; GB/T 24624" .
+
+# ── 故障因果因素 ──────────────────────────────────────────
+
+:CausalFactor a owl:Class ;
+    rdfs:label "故障诱因"@zh ;
+    rdfs:comment "引发或加速故障发生的外部或内部原因。" .
+
+:ExternalCause a owl:Class ;
+    rdfs:subClassOf :CausalFactor ;
+    rdfs:label "外部原因"@zh ;
+    rdfs:comment "雷击、系统短路、操作过电压等外部事件。" .
+
+:InternalCause a owl:Class ;
+    rdfs:subClassOf :CausalFactor ;
+    rdfs:label "内部原因"@zh ;
+    rdfs:comment "制造缺陷、老化、材料劣化等内部因素。" .
+
+:OperationalCause a owl:Class ;
+    rdfs:subClassOf :CausalFactor ;
+    rdfs:label "运行因素"@zh ;
+    rdfs:comment "过负载、长期高温、维护不及时等运行管理因素。" .
+
+# ── 故障处置 ──────────────────────────────────────────────
+
+:MaintenanceAction a owl:Class ;
+    rdfs:label "维护动作"@zh ;
+    rdfs:comment "针对特定故障模式的标准化处置动作。" .
+
+:IncreasedMonitoring a owl:Class ;
+    rdfs:subClassOf :MaintenanceAction ;
+    rdfs:label "增加监测频率"@zh ;
+    rdfs:comment "发现注意值超标时的第一步响应，缩短 DGA 采样周期。" .
+
+:LoadReduction a owl:Class ;
+    rdfs:subClassOf :MaintenanceAction ;
+    rdfs:label "降负荷运行"@zh ;
+    rdfs:comment "降低负载电流以控制热点温度升高，延缓绝缘老化。" .
+
+:ImmediateShutdown a owl:Class ;
+    rdfs:subClassOf :MaintenanceAction ;
+    rdfs:label "立即停运"@zh ;
+    rdfs:comment "危急缺陷时的强制停运，由调度令执行。DL 572-2010 §6.3." ;
+    bdt:standardRef "DL 572-2010 §6.3" .
+
+:OilPurification a owl:Class ;
+    rdfs:subClassOf :MaintenanceAction ;
+    rdfs:label "绝缘油过滤净化"@zh ;
+    rdfs:comment "通过滤油机去除油中水分、气体及杂质，恢复油质指标。" .
+
+:OverhaulDisassembly a owl:Class ;
+    rdfs:subClassOf :MaintenanceAction ;
+    rdfs:label "解体检查（大修）"@zh ;
+    rdfs:comment "吊芯或翻盖检查绕组、铁芯、绝缘状态，通常在发现严重内部故障后实施。" .
+
+:MaintenanceAction.urgencyLevel a owl:DatatypeProperty ;
+    rdfs:domain :MaintenanceAction ;
+    rdfs:range xsd:string ;
+    rdfs:label "紧急程度"@zh ;
+    rdfs:comment "immediate（立即）/ within24h / within7days / scheduled（计划安排）。" .
+
+:FailureMode.dgaPattern a owl:DatatypeProperty ;
+    rdfs:domain :FailureMode ;
+    rdfs:range xsd:string ;
+    rdfs:label "DGA 特征气体规律"@zh ;
+    rdfs:comment "该故障模式对应的典型溶解气体组合特征（文本描述）。" .
+
+
+# ============================================================
+# 命名个体：标准 DGA 故障类型（三比值法编码）
+# 来源：DL/T 722-2014 表5 / IEC 60599 表3
+# ============================================================
+
+:FaultType_000 a owl:NamedIndividual ;
+    rdf:type :DGADiagnosticMethod ;
+    rdfs:label "正常（无故障）"@zh ;
+    :faultCode "000" ;
+    rdfs:comment "三比值编码 000：无故障或正常老化。" .
+
+:FaultType_100 a owl:NamedIndividual ;
+    rdf:type :DGADiagnosticMethod ;
+    rdfs:label "局部放电 / 低能放电"@zh ;
+    :faultCode "100" ;
+    rdfs:comment "三比值编码 100。" .
+
+:FaultType_110 a owl:NamedIndividual ;
+    rdf:type :DGADiagnosticMethod ;
+    rdfs:label "低能放电（电弧）"@zh ;
+    :faultCode "110" ;
+    rdfs:comment "三比值编码 110。" .
+
+:FaultType_010 a owl:NamedIndividual ;
+    rdf:type :DGADiagnosticMethod ;
+    rdfs:label "高能放电"@zh ;
+    :faultCode "010" ;
+    rdfs:comment "三比值编码 010。" .
+
+:FaultType_020 a owl:NamedIndividual ;
+    rdf:type :DGADiagnosticMethod ;
+    rdfs:label "低温过热 (<300°C)"@zh ;
+    :faultCode "020" ;
+    rdfs:comment "三比值编码 020。" .
+
+:FaultType_120 a owl:NamedIndividual ;
+    rdf:type :DGADiagnosticMethod ;
+    rdfs:label "中温过热 (300~700°C)"@zh ;
+    :faultCode "120" ;
+    rdfs:comment "三比值编码 120。" .
+
+:FaultType_022 a owl:NamedIndividual ;
+    rdf:type :DGADiagnosticMethod ;
+    rdfs:label "高温过热 (>700°C)"@zh ;
+    :faultCode "022" ;
+    rdfs:comment "三比值编码 021/022。" .
+
+:faultCode a owl:DatatypeProperty ;
+    rdfs:domain :DGADiagnosticMethod ;
+    rdfs:range xsd:string ;
+    rdfs:label "三比值故障编码"@zh .
+
+bdt:dgaPattern a owl:AnnotationProperty ;
+    rdfs:label "DGA 特征气体规律"@zh .
+
+bdt:attentionValue_uLL_below330kV a owl:AnnotationProperty ;
+    rdfs:label "330kV及以下注意值(μL/L)"@zh .
+
+bdt:attentionValue_uLL_above500kV a owl:AnnotationProperty ;
+    rdfs:label "500kV及以上注意值(μL/L)"@zh .
+
+bdt:limitValue_kV_110kV_above a owl:AnnotationProperty ;
+    rdfs:label "110kV以上限值(kV)"@zh .
+
+bdt:limitValue_mgKOH_per_g a owl:AnnotationProperty ;
+    rdfs:label "酸值限值(mgKOH/g)"@zh .
+
+bdt:limitValue_pct_at90C a owl:AnnotationProperty ;
+    rdfs:label "90°C介损限值(%)"@zh .
+
+bdt:normalAgingTemp_C a owl:AnnotationProperty ;
+    rdfs:label "正常老化基准温度(°C)"@zh .
+
+bdt:alarmValue_C a owl:AnnotationProperty ;
+    rdfs:label "报警整定值(°C)"@zh .
+
+bdt:tripValue_C a owl:AnnotationProperty ;
+    rdfs:label "跳闸整定值(°C)"@zh .

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+
+# Environment
+.env
+
+# Data (大文件不入库)
+data/evidence/doc_index.db
+data/evidence/*.db
+outputs/
+
+# Worktrees
+.worktrees/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,636 @@
+@prefix cim:   <https://cim.ucaiug.io/ns#> .
+@prefix bdt:   <https://dtwin.local/ns/base#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:   <http://purl.org/dc/terms/> .
+
+# ============================================================
+#  base_cim.ttl — IEC CIM 61970-301 Ed.3 变压器设备类
+#  Step 1.1.2 产物
+#
+#  来源标准：
+#    IEC 61970-301:2016 (Ed.3) CIM 核心类
+#    GB/T 6451-2015    油浸式电力变压器技术参数和要求
+#    GB 1094.1-2013    电力变压器 第1部分 总则（额定值 / 术语）
+#    GB/T 1094.7-2008  电力变压器 第7部分 油浸式负载导则
+#    JB/T 501-2006     电力变压器试验导则
+#    DL/T 272-2012     220kV～750kV油浸式电力变压器使用技术条件
+#
+#  命名约定：
+#    cim:  — 直接映射 IEC 61970-301 原生类 / 属性（不得修改语义）
+#    bdt:  — 本项目扩展：在 CIM 类上追加国标属性或新增子类
+#  ============================================================
+
+bdt:Ontology a owl:Ontology ;
+    dct:title "变压器数字孪生知识底座 — CIM 基础层" ;
+    dct:description "IEC CIM 61970-301 变压器核心类 + 国标参数扩展，供四维本体导入使用" ;
+    dct:created "2026-04-21" ;
+    owl:versionInfo "0.1.0" .
+
+
+# ============================================================
+# 一、顶层抽象类（来自 IEC 61970-301 §3）
+# ============================================================
+
+cim:IdentifiedObject a owl:Class ;
+    rdfs:label "IdentifiedObject"@en , "可标识对象"@zh ;
+    rdfs:comment "所有 CIM 对象的根类，具有 mRID、name、description。" .
+
+cim:PowerSystemResource a owl:Class ;
+    rdfs:subClassOf cim:IdentifiedObject ;
+    rdfs:label "PowerSystemResource"@en , "电力系统资源"@zh ;
+    rdfs:comment "电力系统中的物理或逻辑资源（设备、容器、区域等）。" .
+
+cim:Equipment a owl:Class ;
+    rdfs:subClassOf cim:PowerSystemResource ;
+    rdfs:label "Equipment"@en , "设备"@zh ;
+    rdfs:comment "可安装、运行的物理电力设备。IEC 61970-301 §3.7.1." .
+
+cim:ConductingEquipment a owl:Class ;
+    rdfs:subClassOf cim:Equipment ;
+    rdfs:label "ConductingEquipment"@en , "导电设备"@zh ;
+    rdfs:comment "连接导体并参与电气拓扑的设备基类。" .
+
+cim:EquipmentContainer a owl:Class ;
+    rdfs:subClassOf cim:PowerSystemResource ;
+    rdfs:label "EquipmentContainer"@en , "设备容器"@zh ;
+    rdfs:comment "包含 Equipment 的逻辑容器（变电站、电压等级等）。" .
+
+
+# ============================================================
+# 二、主变压器类（PowerTransformer）
+#   IEC 61970-301 §3.10.1 / GB 1094.1-2013 §3.1
+# ============================================================
+
+cim:PowerTransformer a owl:Class ;
+    rdfs:subClassOf cim:ConductingEquipment ;
+    rdfs:label "PowerTransformer"@en , "电力变压器"@zh ;
+    rdfs:comment """
+        电磁感应耦合的两绕组或多绕组电力变压器。
+        对应 GB 1094.1-2013 §3.1 "变压器"定义。
+        IEC 61970-301 §3.10.1.
+    """ ;
+    skos:broadMatch <https://ucaiug.io/cim#PowerTransformer> .
+
+# —— 变压器标识属性 ——
+
+cim:PowerTransformer.vectorGroup a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range xsd:string ;
+    rdfs:label "vectorGroup"@en , "接线组别"@zh ;
+    rdfs:comment "联结组标号，如 YNd11、YNyn0d11。GB 1094.1-2013 §5.3." .
+
+cim:PowerTransformer.isPartOfGeneratorUnit a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "isPartOfGeneratorUnit"@en , "是否为发电机变压器"@zh .
+
+cim:PowerTransformer.operationalValuesConsidered a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "是否考虑运行值（对应于额定值以外的实测值）。" .
+
+# —— 国标扩展属性（bdt: 前缀）——
+
+bdt:PowerTransformer.ratedFrequency a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "额定频率 (Hz)"@zh ;
+    rdfs:comment "GB 1094.1-2013 §4.1：额定频率为 50 Hz（中国电网标准）。" ;
+    bdt:unit "Hz" ;
+    bdt:standardRef "GB 1094.1-2013 §4.1" .
+
+bdt:PowerTransformer.coolingType a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range xsd:string ;
+    rdfs:label "冷却方式"@zh ;
+    rdfs:comment """
+        ONAN / ONAF / OFAF / ODAF 等冷却方式代码。
+        GB 1094.1-2013 §11；GB/T 6451-2015 表1。
+    """ ;
+    bdt:standardRef "GB 1094.1-2013 §11" .
+
+bdt:PowerTransformer.altitudeClass a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "安装海拔 (m)"@zh ;
+    rdfs:comment "高于 1000m 时绝缘和冷却需修正。GB 1094.1-2013 §7." ;
+    bdt:unit "m" ;
+    bdt:standardRef "GB 1094.1-2013 §7" .
+
+bdt:PowerTransformer.climateClass a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range xsd:string ;
+    rdfs:label "气候类别"@zh ;
+    rdfs:comment "普通型 / 湿热型。JB/T 4159-2013." .
+
+bdt:PowerTransformer.installationYear a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range xsd:gYear ;
+    rdfs:label "投运年份"@zh .
+
+bdt:PowerTransformer.manufacturerName a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range xsd:string ;
+    rdfs:label "制造厂名"@zh .
+
+bdt:PowerTransformer.serialNumber a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range xsd:string ;
+    rdfs:label "出厂编号"@zh .
+
+
+# ============================================================
+# 三、变压器绕组端（PowerTransformerEnd）
+#   IEC 61970-301 §3.10.2 / GB 1094.1-2013 §4 / GB/T 6451-2015
+# ============================================================
+
+cim:TransformerEnd a owl:Class ;
+    rdfs:subClassOf cim:IdentifiedObject ;
+    rdfs:label "TransformerEnd"@en , "变压器端"@zh ;
+    rdfs:comment "变压器某一侧绕组的电气端口抽象类。IEC 61970-301 §3.10.2." .
+
+cim:PowerTransformerEnd a owl:Class ;
+    rdfs:subClassOf cim:TransformerEnd ;
+    rdfs:label "PowerTransformerEnd"@en , "电力变压器端"@zh ;
+    rdfs:comment """
+        PowerTransformer 某一绕组的参数集合（一台变压器有 N 个端，
+        双绕组 N=2，三绕组 N=3）。IEC 61970-301 §3.10.2.
+    """ .
+
+# —— 绕组额定参数（GB/T 6451-2015 表2～表6 / GB 1094.1-2013 §4）——
+
+cim:PowerTransformerEnd.ratedS a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "ratedS (MVA)"@en , "额定容量 (MVA)"@zh ;
+    rdfs:comment """
+        该绕组的额定视在功率。
+        GB 1094.1-2013 §4.3：额定容量为变压器铭牌上最高电压绕组的视在功率。
+        GB/T 6451-2015 表2 给出 10kV～500kV 系列标准容量。
+    """ ;
+    bdt:unit "MVA" ;
+    bdt:standardRef "GB 1094.1-2013 §4.3; GB/T 6451-2015 表2" .
+
+cim:PowerTransformerEnd.ratedU a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "ratedU (kV)"@en , "额定电压 (kV)"@zh ;
+    rdfs:comment """
+        该绕组的额定线电压。
+        GB 1094.1-2013 §4.2：额定电压为变压器某绕组在规定接线和额定条件下的电压。
+        GB/T 6451-2015：标准电压等级 10/35/110/220/330/500/750kV。
+    """ ;
+    bdt:unit "kV" ;
+    bdt:standardRef "GB 1094.1-2013 §4.2; GB/T 6451-2015 §4" .
+
+cim:PowerTransformerEnd.ratedCurrent a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "ratedCurrent (A)"@en , "额定电流 (A)"@zh ;
+    rdfs:comment "该绕组额定电流 = ratedS / (√3 × ratedU)。GB 1094.1-2013 §4.4." ;
+    bdt:unit "A" ;
+    bdt:standardRef "GB 1094.1-2013 §4.4" .
+
+cim:PowerTransformerEnd.r a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "r (p.u.)"@en , "电阻 (标幺值)"@zh ;
+    rdfs:comment "正序等效电阻，额定条件下标幺值。" ;
+    bdt:unit "p.u." .
+
+cim:PowerTransformerEnd.x a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "x (p.u.)"@en , "电抗 (标幺值)"@zh ;
+    rdfs:comment "正序等效漏抗，额定条件下标幺值。IEC 61970-301; GB/T 6451-2015." ;
+    bdt:unit "p.u." .
+
+cim:PowerTransformerEnd.b a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "b (p.u.)"@en , "激磁电纳 (标幺值)"@zh ;
+    rdfs:comment "与空载电流和铁芯磁化特性相关。" ;
+    bdt:unit "p.u." .
+
+cim:PowerTransformerEnd.g a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "g (p.u.)"@en , "铁芯电导 (标幺值)"@zh ;
+    rdfs:comment "铁芯损耗等效电导。与空载损耗直接相关。" ;
+    bdt:unit "p.u." .
+
+cim:PowerTransformerEnd.phaseAngleClock a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:integer ;
+    rdfs:label "phaseAngleClock"@en , "接线组时钟数"@zh ;
+    rdfs:comment "联结组角差，以时钟数表示（0-11）。GB 1094.1-2013 §5.3." .
+
+cim:PowerTransformerEnd.connectionKind a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:string ;
+    rdfs:label "connectionKind"@en , "绕组接法"@zh ;
+    rdfs:comment "Y（星形）/ D（三角形）/ Z（曲折形），含中性点接地标记 n。" .
+
+# —— 损耗参数（GB/T 6451-2015 / JB/T 501-2006 §5.1～5.2）——
+
+bdt:PowerTransformerEnd.noLoadLoss_kW a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "空载损耗 (kW)"@zh ;
+    rdfs:comment """
+        变压器空载时铁芯中的功率损耗（涡流 + 磁滞）。
+        GB/T 6451-2015 表3/4/5/6 给出各容量等级标准限值。
+        JB/T 501-2006 §5.1 空载损耗试验方法。
+    """ ;
+    bdt:unit "kW" ;
+    bdt:standardRef "GB/T 6451-2015 表3; JB/T 501-2006 §5.1" .
+
+bdt:PowerTransformerEnd.loadLoss_kW a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "负载损耗 (kW)"@zh ;
+    rdfs:comment """
+        额定电流下绕组中的铜耗（含杂散损耗），在 75°C 下测量。
+        JB/T 501-2006 §5.2 短路损耗试验（参考温度 75°C）。
+        GB/T 6451-2015 表3/4/5/6 给出限值。
+    """ ;
+    bdt:unit "kW" ;
+    bdt:standardRef "GB/T 6451-2015 表3; JB/T 501-2006 §5.2" .
+
+bdt:PowerTransformerEnd.noLoadCurrent_pct a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "空载电流 (%)"@zh ;
+    rdfs:comment """
+        空载电流占额定电流的百分比。
+        GB 1094.1-2013 §4.5；GB/T 6451-2015 表3/4/5/6。
+    """ ;
+    bdt:unit "%" ;
+    bdt:standardRef "GB 1094.1-2013 §4.5; GB/T 6451-2015 表3" .
+
+bdt:PowerTransformerEnd.impedanceVoltage_pct a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "阻抗电压 (%)"@zh ;
+    rdfs:comment """
+        短路阻抗百分比（uz%）。额定频率、参考温度 75°C 下测量。
+        GB 1094.1-2013 §4.6；GB/T 6451-2015 各表给出标准限值
+        （如 220kV 变压器 uk% 通常为 12%～14%）。
+    """ ;
+    bdt:unit "%" ;
+    bdt:standardRef "GB 1094.1-2013 §4.6; GB/T 6451-2015 §5.3" .
+
+# —— 温升参数（GB 1094.2-2013）——
+
+bdt:PowerTransformerEnd.topOilTempRise_K a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "顶层油温升限值 (K)"@zh ;
+    rdfs:comment """
+        额定负载下顶层油温升相对于环境温度的极限值。
+        GB 1094.2-2013 §4：ONAN 冷却方式下不超过 60K。
+    """ ;
+    bdt:unit "K" ;
+    bdt:standardRef "GB 1094.2-2013 §4" .
+
+bdt:PowerTransformerEnd.windingTempRise_K a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "绕组平均温升限值 (K)"@zh ;
+    rdfs:comment """
+        额定负载下绕组平均温升（用电阻法测量）。
+        GB 1094.2-2013 §4：不超过 65K（ONAN）。
+    """ ;
+    bdt:unit "K" ;
+    bdt:standardRef "GB 1094.2-2013 §4" .
+
+bdt:PowerTransformerEnd.hotSpotTempRise_K a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "热点温升限值 (K)"@zh ;
+    rdfs:comment """
+        绕组最高温点温升极限值。
+        GB/T 1094.7-2008 §7.2：热点温升 = 顶油温升 + ΔθH（热点温升增量）。
+        正常老化速率对应热点温度 98°C（A 级绝缘纸在 110°C 基准下）。
+    """ ;
+    bdt:unit "K" ;
+    bdt:standardRef "GB/T 1094.7-2008 §7.2" .
+
+# —— 绕组识别属性 ——
+
+bdt:PowerTransformerEnd.windingNumber a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:integer ;
+    rdfs:label "绕组编号"@zh ;
+    rdfs:comment "1=高压绕组, 2=中压绕组, 3=低压绕组（三绕组变压器）。" .
+
+bdt:PowerTransformerEnd.insulationClass a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:string ;
+    rdfs:label "绝缘等级"@zh ;
+    rdfs:comment """
+        绝缘材料耐热等级（A/E/B/F/H）或绝缘水平代码（如 LI950AC395）。
+        GB 1094.3-2017 §4 绝缘水平；一般油纸绝缘属 A 级（105°C）。
+    """ ;
+    bdt:standardRef "GB 1094.3-2017 §4" .
+
+bdt:PowerTransformerEnd.voltageLevel_kV a owl:DatatypeProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "对应电压等级 (kV)"@zh ;
+    rdfs:comment "10 / 35 / 110 / 220 / 330 / 500 / 750 kV。DL/T 272-2012 适用范围。" ;
+    bdt:unit "kV" ;
+    bdt:standardRef "DL/T 272-2012 §1" .
+
+
+# ============================================================
+# 四、分接开关（TapChanger）
+#   IEC 61970-301 §3.10.3 / GB 10230 / DL/T 1805-2018
+# ============================================================
+
+cim:TapChanger a owl:Class ;
+    rdfs:subClassOf cim:PowerSystemResource ;
+    rdfs:label "TapChanger"@en , "分接开关"@zh ;
+    rdfs:comment "改变绕组有效匝数以调整变比的装置。IEC 61970-301 §3.10.3." .
+
+cim:RatioTapChanger a owl:Class ;
+    rdfs:subClassOf cim:TapChanger ;
+    rdfs:label "RatioTapChanger"@en , "有载/无载调压分接开关"@zh ;
+    rdfs:comment "调整变压比的分接开关（含有载调压 OLTC 和无励磁调压 DETC）。" .
+
+cim:PhaseTapChanger a owl:Class ;
+    rdfs:subClassOf cim:TapChanger ;
+    rdfs:label "PhaseTapChanger"@en , "移相变压器分接开关"@zh .
+
+# —— 分接开关参数 ——
+
+cim:TapChanger.highStep a owl:DatatypeProperty ;
+    rdfs:domain cim:TapChanger ;
+    rdfs:range xsd:integer ;
+    rdfs:label "highStep"@en , "最高分接位置"@zh .
+
+cim:TapChanger.lowStep a owl:DatatypeProperty ;
+    rdfs:domain cim:TapChanger ;
+    rdfs:range xsd:integer ;
+    rdfs:label "lowStep"@en , "最低分接位置"@zh .
+
+cim:TapChanger.neutralStep a owl:DatatypeProperty ;
+    rdfs:domain cim:TapChanger ;
+    rdfs:range xsd:integer ;
+    rdfs:label "neutralStep"@en , "主分接位置（额定变比）"@zh .
+
+cim:TapChanger.step a owl:DatatypeProperty ;
+    rdfs:domain cim:TapChanger ;
+    rdfs:range xsd:integer ;
+    rdfs:label "step"@en , "当前运行分接位置"@zh .
+
+cim:TapChanger.ltcFlag a owl:DatatypeProperty ;
+    rdfs:domain cim:TapChanger ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "ltcFlag"@en , "是否有载调压"@zh ;
+    rdfs:comment "true = OLTC（有载分接开关）；false = DETC（无励磁分接开关）。GB 10230." .
+
+cim:RatioTapChanger.stepVoltageIncrement a owl:DatatypeProperty ;
+    rdfs:domain cim:RatioTapChanger ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "stepVoltageIncrement (%)"@en , "每档电压调节量 (%)"@zh ;
+    rdfs:comment "每档分接对应电压变化百分比，常见 ±1.25% 或 ±2.5%。" ;
+    bdt:unit "%" .
+
+
+# ============================================================
+# 五、阻抗与导纳（IEC 61970-301 §3.10.4）
+# ============================================================
+
+cim:TransformerMeshImpedance a owl:Class ;
+    rdfs:subClassOf cim:IdentifiedObject ;
+    rdfs:label "TransformerMeshImpedance"@en , "变压器网孔阻抗"@zh ;
+    rdfs:comment "三绕组变压器星形等效电路中各绕组阻抗对。IEC 61970-301 §3.10.4." .
+
+cim:TransformerStarImpedance a owl:Class ;
+    rdfs:subClassOf cim:IdentifiedObject ;
+    rdfs:label "TransformerStarImpedance"@en , "变压器星形阻抗"@zh ;
+    rdfs:comment "三绕组变压器的星形等效阻抗（T型等效电路）。" .
+
+cim:TransformerCoreAdmittance a owl:Class ;
+    rdfs:subClassOf cim:IdentifiedObject ;
+    rdfs:label "TransformerCoreAdmittance"@en , "变压器铁芯导纳"@zh ;
+    rdfs:comment "铁芯空载励磁导纳（g + jb），与空载损耗和空载电流对应。" .
+
+
+# ============================================================
+# 六、端子与拓扑（IEC 61970-301 §3.4）
+# ============================================================
+
+cim:Terminal a owl:Class ;
+    rdfs:subClassOf cim:IdentifiedObject ;
+    rdfs:label "Terminal"@en , "端子"@zh ;
+    rdfs:comment "ConductingEquipment 的电气连接点。IEC 61970-301 §3.4." .
+
+cim:ConnectivityNode a owl:Class ;
+    rdfs:subClassOf cim:IdentifiedObject ;
+    rdfs:label "ConnectivityNode"@en , "连接节点"@zh ;
+    rdfs:comment "多个 Terminal 连接的拓扑节点（电气节点）。IEC 61970-301 §3.4." .
+
+
+# ============================================================
+# 七、变压器国标子类（bdt: 本项目建立的设备子类）
+#   依据 GB/T 6451-2015 / DL/T 272-2012 / GB/T 37011-2018 分类
+# ============================================================
+
+bdt:OilImmersedPowerTransformer a owl:Class ;
+    rdfs:subClassOf cim:PowerTransformer ;
+    rdfs:label "油浸式电力变压器"@zh ;
+    rdfs:comment """
+        以矿物绝缘油（或酯类液体）作为绝缘和冷却介质的电力变压器。
+        GB/T 6451-2015 适用范围：50Hz、10kV～500kV、容量 10kVA 及以上。
+    """ ;
+    bdt:standardRef "GB/T 6451-2015 §1" .
+
+bdt:TwoWindingTransformer a owl:Class ;
+    rdfs:subClassOf bdt:OilImmersedPowerTransformer ;
+    rdfs:label "双绕组变压器"@zh ;
+    rdfs:comment "高压绕组 + 低压绕组，最常见形式。GB/T 6451-2015 表3。" ;
+    bdt:windingCount 2 .
+
+bdt:ThreeWindingTransformer a owl:Class ;
+    rdfs:subClassOf bdt:OilImmersedPowerTransformer ;
+    rdfs:label "三绕组变压器"@zh ;
+    rdfs:comment "高压 + 中压 + 低压三绕组。GB/T 6451-2015 表4；常见于 220kV 及以上主变。" ;
+    bdt:windingCount 3 .
+
+bdt:AutoTransformer a owl:Class ;
+    rdfs:subClassOf bdt:OilImmersedPowerTransformer ;
+    rdfs:label "自耦变压器"@zh ;
+    rdfs:comment """
+        高、中压绕组共用公共段，含低压独立绕组。
+        DL/T 272-2012 适用范围含自耦变压器。
+        220kV～750kV 系统中广泛使用。
+    """ ;
+    bdt:standardRef "DL/T 272-2012 §1" .
+
+bdt:ConverterTransformer_HVDC a owl:Class ;
+    rdfs:subClassOf bdt:OilImmersedPowerTransformer ;
+    rdfs:label "高压直流换流变压器"@zh ;
+    rdfs:comment """
+        专用于 HVDC 换流站，承受直流偏压和谐波电流。
+        GB 20838-2007；GB/T 18494.2-2007。
+    """ ;
+    bdt:standardRef "GB/T 18494.2-2007" .
+
+bdt:FlexibleDCTransformer a owl:Class ;
+    rdfs:subClassOf bdt:OilImmersedPowerTransformer ;
+    rdfs:label "柔直变压器"@zh ;
+    rdfs:comment "用于柔性直流输电（VSC-HVDC）的变压器。GB/T 37011-2018." ;
+    bdt:standardRef "GB/T 37011-2018" .
+
+# —— 按电压等级的命名个体（方便知识图谱查询）——
+
+bdt:VoltageClass_10kV a owl:NamedIndividual ;
+    rdf:type bdt:VoltageClass ;
+    rdfs:label "10kV 电压等级"@zh ;
+    bdt:nominalVoltage_kV 10 .
+
+bdt:VoltageClass_35kV a owl:NamedIndividual ;
+    rdf:type bdt:VoltageClass ;
+    rdfs:label "35kV 电压等级"@zh ;
+    bdt:nominalVoltage_kV 35 .
+
+bdt:VoltageClass_110kV a owl:NamedIndividual ;
+    rdf:type bdt:VoltageClass ;
+    rdfs:label "110kV 电压等级"@zh ;
+    bdt:nominalVoltage_kV 110 .
+
+bdt:VoltageClass_220kV a owl:NamedIndividual ;
+    rdf:type bdt:VoltageClass ;
+    rdfs:label "220kV 电压等级"@zh ;
+    bdt:nominalVoltage_kV 220 .
+
+bdt:VoltageClass_330kV a owl:NamedIndividual ;
+    rdf:type bdt:VoltageClass ;
+    rdfs:label "330kV 电压等级"@zh ;
+    bdt:nominalVoltage_kV 330 .
+
+bdt:VoltageClass_500kV a owl:NamedIndividual ;
+    rdf:type bdt:VoltageClass ;
+    rdfs:label "500kV 电压等级"@zh ;
+    bdt:nominalVoltage_kV 500 .
+
+bdt:VoltageClass_750kV a owl:NamedIndividual ;
+    rdf:type bdt:VoltageClass ;
+    rdfs:label "750kV 电压等级"@zh ;
+    bdt:nominalVoltage_kV 750 .
+
+bdt:VoltageClass a owl:Class ;
+    rdfs:label "电压等级"@zh .
+
+
+# ============================================================
+# 八、对象属性（类间关系）
+# ============================================================
+
+cim:PowerTransformer.PowerTransformerEnd a owl:ObjectProperty ;
+    rdfs:domain cim:PowerTransformer ;
+    rdfs:range cim:PowerTransformerEnd ;
+    rdfs:label "hasEnd"@en , "有绕组端"@zh ;
+    rdfs:comment "一台 PowerTransformer 包含 2 或 3 个 PowerTransformerEnd。" .
+
+cim:TransformerEnd.Terminal a owl:ObjectProperty ;
+    rdfs:domain cim:TransformerEnd ;
+    rdfs:range cim:Terminal ;
+    rdfs:label "connectsTo"@en , "连接端子"@zh ;
+    rdfs:comment "TransformerEnd 与对应的母线 Terminal 连接。" .
+
+cim:TransformerEnd.RatioTapChanger a owl:ObjectProperty ;
+    rdfs:domain cim:TransformerEnd ;
+    rdfs:range cim:RatioTapChanger ;
+    rdfs:label "hasTapChanger"@en , "装有分接开关"@zh .
+
+cim:Terminal.ConnectivityNode a owl:ObjectProperty ;
+    rdfs:domain cim:Terminal ;
+    rdfs:range cim:ConnectivityNode ;
+    rdfs:label "connectsToConnectivityNode"@en , "接连接节点"@zh .
+
+bdt:PowerTransformerEnd.belongsToVoltageClass a owl:ObjectProperty ;
+    rdfs:domain cim:PowerTransformerEnd ;
+    rdfs:range bdt:VoltageClass ;
+    rdfs:label "属于电压等级"@zh .
+
+cim:Equipment.EquipmentContainer a owl:ObjectProperty ;
+    rdfs:domain cim:Equipment ;
+    rdfs:range cim:EquipmentContainer ;
+    rdfs:label "containedIn"@en , "安装于"@zh .
+
+
+# ============================================================
+# 九、通用元数据属性（IdentifiedObject 共有）
+# ============================================================
+
+cim:IdentifiedObject.mRID a owl:DatatypeProperty ;
+    rdfs:domain cim:IdentifiedObject ;
+    rdfs:range xsd:string ;
+    rdfs:label "mRID"@en , "主标识符 (UUID)"@zh ;
+    rdfs:comment "全局唯一标识符（UUID 格式）。IEC 61970-301 §3.2.1." .
+
+cim:IdentifiedObject.name a owl:DatatypeProperty ;
+    rdfs:domain cim:IdentifiedObject ;
+    rdfs:range xsd:string ;
+    rdfs:label "name"@en , "名称"@zh ;
+    rdfs:comment "人类可读名称（不保证唯一）。IEC 61970-301 §3.2.1." .
+
+cim:IdentifiedObject.description a owl:DatatypeProperty ;
+    rdfs:domain cim:IdentifiedObject ;
+    rdfs:range xsd:string ;
+    rdfs:label "description"@en , "描述"@zh .
+
+bdt:evidenceURI a owl:DatatypeProperty ;
+    rdfs:domain owl:Thing ;
+    rdfs:range xsd:anyURI ;
+    rdfs:label "evidenceURI"@zh ;
+    rdfs:comment "知识来源证据 URI，格式：doc://<标准编号>/<章节>#<条款编号>。" .
+
+bdt:confidence a owl:DatatypeProperty ;
+    rdfs:domain owl:Thing ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "confidence"@zh ;
+    rdfs:comment "LLM 抽取置信度 [0.0, 1.0]，由校验 Agent 打分。" .
+
+bdt:standardRef a owl:AnnotationProperty ;
+    rdfs:label "标准依据"@zh ;
+    rdfs:comment "标准编号 + 条款编号，如 'GB/T 6451-2015 表3'。" .
+
+bdt:unit a owl:AnnotationProperty ;
+    rdfs:label "计量单位"@zh .
+
+bdt:windingCount a owl:AnnotationProperty ;
+    rdfs:label "绕组数"@zh .
+
+bdt:nominalVoltage_kV a owl:DatatypeProperty ;
+    rdfs:domain bdt:VoltageClass ;
+    rdfs:range xsd:decimal ;
+    rdfs:label "标称电压 (kV)"@zh ;
+    bdt:unit "kV" .
+
+
+# ============================================================
+# 附录 A：CIM 与国标参数对照速查表（注释形式）
+#
+#  CIM 属性                      GB/T 6451-2015 对应参数
+#  ─────────────────────────── ──────────────────────────────
+#  PowerTransformerEnd.ratedS  额定容量（kVA / MVA）
+#  PowerTransformerEnd.ratedU  额定电压（kV，线电压）
+#  PowerTransformerEnd.r       短路电阻（p.u.，75°C）
+#  PowerTransformerEnd.x       短路电抗（p.u.）
+#  PowerTransformerEnd.b       激磁电纳（p.u.）
+#  PowerTransformerEnd.g       铁芯电导（p.u.）
+#  bdt:noLoadLoss_kW           空载损耗 P0（kW）
+#  bdt:loadLoss_kW             负载损耗 Pk（kW，75°C）
+#  bdt:noLoadCurrent_pct       空载电流 I0（%）
+#  bdt:impedanceVoltage_pct    阻抗电压 Uk（%）
+#  TapChanger.step             分接位置（档位）
+#  TapChanger.ltcFlag          有载/无载标志（OLTC/DETC）
+# ============================================================

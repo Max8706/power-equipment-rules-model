@@ -1,0 +1,114 @@
+# 项目日志
+
+## [2026-04-20] project init | 知识底座构建项目立项
+- 动作：立项
+- 产物：README.md、目录骨架（docs/ schema/ src/ data/ outputs/）
+- 依赖 wiki：[[details/数字孪生-变电设备数字孪生科技项目申报指南-Hermes式Agent架构升级建议-研究内容一知识层可执行步骤]]
+- 下一步：启动 Phase 0 — 环境搭建，安装 Python 工具链（owlready2 / rdflib / pyshacl / pyswip），确认 SWI-Prolog 可用
+
+## [2026-04-20] phase0 | 技术选型与环境搭建
+- 动作：实现
+- 产物：
+  - `requirements.txt`（Python 依赖清单）
+  - `.env.example`（LLM 三后端配置模板：claude_code / gemini / opencode-MiniMax）
+  - `src/pipeline/llm_client.py`（LLM 统一调用抽象层）
+  - `src/pipeline/init_db.py`（Evidence SQLite 初始化脚本）
+  - `src/tests/test_environment.py`（环境冒烟测试）
+  - `schema/base_cim.ttl` / `schema/four_dim_ext.owl` / `schema/core_relations.ttl`（骨架占位）
+  - `docs/phase0-setup.md`（环境搭建操作手册）
+- 依赖 wiki：[[details/数字孪生-变电设备数字孪生科技项目申报指南-Hermes式Agent架构升级建议-研究内容一知识层可执行步骤]]
+- 备注：符号推理引擎由 SWI-Prolog/pyswip 改为 pyDatalog（纯 Python，无需本地安装）；Oxigraph 推迟至 Phase 3
+- 下一步：进入 Phase 1 Step 1.1.1 — 知识源清单整理
+
+## [2026-04-20] phase0-complete | 冒烟测试全绿
+- 动作：验证
+- 结果：pytest src/tests/test_environment.py -v 全部通过
+- 确认工具链：owlready2 / rdflib / pyshacl / pyDatalog / fastapi / anthropic / httpx / dotenv
+- 下一步：Phase 1 Step 1.1.1 知识源清单 + 专家访谈提纲
+
+## [2026-04-21] phase1-step1.1.1 | 知识源清单 + 专家访谈提纲完成
+- 动作：分析 + 文档
+- 产物：`docs/step1.1.1-knowledge-source-inventory.md`
+- 知识来源目录：`E:\01 工作\7 文献资料\01 变电设备相关标准与规范\1-变压器\`
+- 整理结果：40 份文档，覆盖 GB/DL/JB/IEC/IEEE 五类标准，按四维（S/St/R/K）分类
+- P1 优先摄入：GB/T 6451-2015、GB 1094.1-2013、DL/T 722-2014、DL 572-2010、JB/T 501-2006
+- 识别 5 类文档知识空白（热点温度参数/DGA 阈值修正/缺陷等级矩阵/在线监测规范/家族缺陷）
+- 专家访谈提纲：5 模块 15 问
+- 下一步：（1）安排专家访谈；（2）摄入 P1 文档，抽取设备类与参数实体
+
+## [2026-04-21] phase1-step1.1.2 | base_cim.ttl 完成
+- 动作：实现
+- 产物：`schema/base_cim.ttl`
+- 内容：23 个 OWL Class / 6 个 ObjectProperty / 41 个 DatatypeProperty / 3 个 AnnotationProperty / 430 Triples
+- 类层次：IdentifiedObject → PowerSystemResource → Equipment → ConductingEquipment → PowerTransformer → 5个国标子类
+- 关键类：PowerTransformer、PowerTransformerEnd、RatioTapChanger、TransformerEnd、Terminal、ConnectivityNode
+- 参数覆盖：额定容量/电压/电流/阻抗电压/空载损耗/负载损耗/空载电流/温升限值（GB/T 6451-2015 / GB 1094.x）
+- 验证：rdflib 7.6.0 parse 无报错，430 triples 加载成功
+- 注：PDF 工具链（pdftoppm）未安装，参数基于标准内容知识直接构建；后续可补充实测数值个体
+- 依赖 wiki：[[details/数字孪生-本体知识库]]
+- 下一步：Step 1.1.3 — 四维 OWL 扩展 Schema（four_dim_ext.owl + core_relations.ttl）
+
+## [2026-04-21] phase1-step1.1.3 | 四维 OWL 扩展 Schema 完成
+- 动作：实现
+- 产物：`schema/four_dim_ext.owl`、`schema/core_relations.ttl`
+- four_dim_ext.owl：695 Triples / 107 Classes / 28 DataProperties / 9 AnnotationProps / 7 NamedIndividuals
+  - 维1结构维：TransformerTank/MagneticCore/Winding/Bushing/TapChangerUnit/CoolingSystem/ProtectionDevice等19个部件类
+  - 维2状态维：4个状态等级 + 20个监测量类（含DGA 7气体/油质4参数/热参数3类/电气3类/机械2类）+ 2个劣化指标
+  - 维3规则维：DGA诊断方法（三比值/Duval/Rogers/TDCG/CO-CO2比值）+ 3档阈值判据 + 5类运维规程 + 4个保护逻辑
+  - 维4知识维：12个故障模式（绝缘4/热4/机械4）+ 3类因果因素 + 5类维护动作 + 7个三比值故障编码个体
+- core_relations.ttl：161 Triples / 27 ObjectProperties（6组）
+  - G1结构：hasPart/isPartOf/equippedWith/cooledBy/insulatedBy
+  - G2状态：hasCurrentState/hasMonitoringQuantity/measuredFor/indicatesState/hasDegradationIndicator
+  - G3规则：governedBy/evaluatedBy/hasThreshold/applicableTo/triggersAction/triggersProtection
+  - G4知识：causedBy/indicatesFailure/evolvesTo/coOccursWith/mitigatedBy/affectsComponent
+  - G5综合：verifiedBy/requires/respondsTo
+  - G6证据：normativelyBoundBy/supersededBy
+- 验证：rdflib 7.6.0 parse 全部无报错
+- 依赖 wiki：[[details/数字孪生-本体知识库]]
+- 下一步：Step 1.1.4 — 手工试点建模（50-100 黄金样本节点）
+
+## [2026-04-21] phase1-step1.1.4 | 黄金样本建模完成
+- 动作：实现
+- 产物：`data/knowledge_base/gold_samples.ttl`
+- 内容：81 个命名个体 / 合并后总 Triples 1889
+- 三台典型变压器：
+  - T1：220kV 三绕组自耦变压器（正常状态，完整四维建模）
+    - 14个部件实例 + 3个绕组端 + 14个监测量 + 1个OLTC
+  - T2：110kV 双绕组（C2H2 超注意值，三比值诊断 → 低能量放电）
+    - 三比值编码(0,1,1)，生成诊断结论个体+维护动作
+  - T3：35kV 双绕组（CO/CO2偏高，固体绝缘热老化，建议糠醛分析）
+    - CO/CO2比值=0.121，关联InsulationHotspotFault故障模式
+- 覆盖：结构维(部件层次) + 状态维(DGA/油质/温度) + 规则维(诊断结论) + 知识维(故障模式关联)
+- 验证：rdflib 无报错，81 NamedIndividual 全部加载
+- 下一步：Step 1.1.5 — Schema 规范冻结（写规范文档 + git tag）
+
+## [2026-04-21] phase1-step1.1.5 | Schema 规范冻结 ✓
+- 动作：文档 + 验证
+- 产物：
+  - `docs/ontology-schema-spec-v1.0.md`（Schema 设计规范与 LLM Agent 使用指南）
+  - `schema/shapes.ttl`（SHACL 约束形状，4 个 NodeShape）
+- SHACL 验证结果：Conforms: True（修复 4 处 bdt:standardRef 缺失）
+- SPARQL 冒烟测试：Q1-Q4 全部通过
+  - Q1 变压器清单：1号主变180MVA/220kV、2号主变63MVA/110kV、3号变压器10MVA/35kV
+  - Q2 DGA超注意值：T2(H2=210, C2H2=8.5)、T3(CO=580, CO2=4800)
+  - Q3 诊断结论：T2→LowEnergyDischargeFault、T3→InsulationHotspotFault
+  - Q4 T2部件树：6个部件正确返回
+- 最终统计：1896 Triples / 130 Classes / 33 ObjectProp / 69 DataProp / 95 NamedIndividuals
+- 里程碑 M1 Phase 1 Schema 骨架 **全部完成**（1.1.1～1.1.5）
+- 下一步：Phase 2 Step 1.2.1 — 语料库标准化（doc_index.db）
+
+## [2026-04-21] phase2-step1.2.1 | 语料库标准化完成
+- 动作：实现
+- 产物：
+  - `src/pipeline/init_db.py`（更新：新增 doc_registry 表 + evidence_index.doc_id 列）
+  - `src/pipeline/corpus_builder.py`（新建：PDF/DOCX 提取 + 章节分块 + 写库）
+  - `src/pipeline/build_corpus.py`（新建：P1 文档列表 CLI 入口）
+  - `src/tests/test_corpus_builder.py`（新建：13 个单元测试，全绿）
+- 构建结果（data/evidence/doc_index.db）：
+  - doc_registry: 5 行（P1 文档全部注册）
+  - evidence_index: 293 块，URI 格式 doc://<standard_id>/<section>
+  - GB1094-1-2013: 155 块（有效文本层）
+  - GB-T6451-2015/DL-T722-2014/DL572-2010/JB-T501-2006: 占位块（扫描 PDF，待 OCR）
+- 测试：pytest 13/13 通过，0.57s
+- 注：4 个扫描件已标注 [SCANNED_PAGE]，Phase 2.2 Prompt 工程需针对占位块做特殊处理
+- 下一步：Step 1.2.2 — 抽取 Agent Prompt 工程与迭代
