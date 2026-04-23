@@ -8,6 +8,8 @@ jinja2>=3.1
 sqlalchemy>=2.0
 pymupdf>=1.24
 pdfplumber>=0.10
+paddlepaddle
+paddleocr>=2.7
 python-docx>=1.1
 # anthropic 仅作可选后备（claude_code/gemini/opencode 后端均不需要直接调用）
 anthropic>=0.28
