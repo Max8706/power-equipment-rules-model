@@ -100,12 +100,16 @@ def _split_into_sections(full_text: str, standard_id: str) -> list[ChunkRecord]:
 
 
 def extract_chunks_pdf(doc: DocRecord) -> list[ChunkRecord]:
-    """用 pdfplumber 提取 PDF 全文，按章节标题分块（中文友好）。
-    pdfplumber 基于 pdfminer.six，对 CJK 字体的 ToUnicode CMap 解析更准确，
-    可避免 PyMuPDF 在部分中文 PDF 上产生的乱码问题。
-    若为扫描图像 PDF（无文本层），每页生成占位块，标记 SCANNED_PAGE。
+    """提取 PDF 文本并分块，策略：pdfplumber → OCR 回退。
+
+    1. 先用 pdfplumber 提取文本层（对 CJK 字体友好）。
+    2. 若文本量不足或中文字符比例低于阈值（字体映射损坏），
+       自动回退到 PaddleOCR 重新识别。
+    3. OCR 也无法提取时生成 [SCANNED_PAGE] 占位块。
     """
     import pdfplumber
+
+    from .ocr_extractor import PaddleOCR, merge_page_results, ocr_pdf_pages
 
     pages_text: list[str] = []
     with pdfplumber.open(doc.file_path) as pdf:
@@ -114,26 +118,44 @@ def extract_chunks_pdf(doc: DocRecord) -> list[ChunkRecord]:
             text = page.extract_text(x_tolerance=3, y_tolerance=3) or ""
             pages_text.append(text)
 
-    total_chars = sum(len(t) for t in pages_text)
-
-    # 扫描 PDF：文本量不足（< 50 字符/页均值）
-    if total_chars < page_count * 50:
-        return [
-            ChunkRecord(
-                uri=_make_uri(doc.standard_id, f"page-{i + 1}"),
-                standard_id=doc.standard_id,
-                section_path=f"page-{i + 1}",
-                fragment_text=(
-                    f"[SCANNED_PAGE] {doc.title} 第{i + 1}页，"
-                    f"共{page_count}页。该文档为扫描图像，需 OCR 后重新索引。"
-                ),
-                page_num=i + 1,
-            )
-            for i in range(page_count)
-        ]
-
     full_text = "\n".join(pages_text)
+
+    if _is_text_unusable(full_text, page_count):
+        if PaddleOCR is not None:
+            print(f"    → 文本层不可用，启动 OCR（{doc.standard_id}）")
+            ocr_results = ocr_pdf_pages(Path(doc.file_path))
+            full_text = merge_page_results(ocr_results)
+            if not full_text.strip():
+                return _scanned_placeholders(doc, page_count)
+        else:
+            return _scanned_placeholders(doc, page_count)
+
     return _split_into_sections(full_text, doc.standard_id)
+
+
+def _is_text_unusable(text: str, page_count: int) -> bool:
+    """文本量不足，或中文字符比例低于 20%（字体映射损坏）。"""
+    if len(text) < page_count * 50:
+        return True
+    cjk_count = sum(1 for ch in text if "一" <= ch <= "鿿")
+    return len(text) > 0 and cjk_count / len(text) < 0.20
+
+
+def _scanned_placeholders(doc: DocRecord, page_count: int) -> list[ChunkRecord]:
+    """OCR 不可用时的兜底：每页生成占位块。"""
+    return [
+        ChunkRecord(
+            uri=_make_uri(doc.standard_id, f"page-{i + 1}"),
+            standard_id=doc.standard_id,
+            section_path=f"page-{i + 1}",
+            fragment_text=(
+                f"[SCANNED_PAGE] {doc.title} 第{i + 1}页，"
+                f"共{page_count}页。该文档为扫描图像，需 OCR 后重新索引。"
+            ),
+            page_num=i + 1,
+        )
+        for i in range(page_count)
+    ]
 
 
 def extract_chunks_docx(doc: DocRecord) -> list[ChunkRecord]:
