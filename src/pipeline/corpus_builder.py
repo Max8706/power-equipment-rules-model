@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-_MIN_CHUNK = 50
+_MIN_CHUNK = 50       # 保留供外部代码引用
+_MIN_RAW_CHUNK = 10   # splitter 防空白门，真正过滤交给 chunk_filter
 _MAX_CHUNK = 3000
 _FORCE_OCR_IDS = {"GB1094-1-2013", "DL572-2010"}
 _WATERMARK_PATTERNS = (
@@ -54,7 +55,7 @@ def _split_markdown_into_sections(full_text: str, standard_id: str) -> list[Chun
         # 无结构标题，按固定长度切块
         for i in range(0, len(full_text), _MAX_CHUNK):
             block = full_text[i : i + _MAX_CHUNK].strip()
-            if len(block) >= _MIN_CHUNK:
+            if len(block) >= _MIN_RAW_CHUNK:
                 section = f"block-{i // _MAX_CHUNK + 1}"
                 chunks.append(ChunkRecord(
                     uri=_make_uri(standard_id, section),
@@ -71,12 +72,12 @@ def _split_markdown_into_sections(full_text: str, standard_id: str) -> list[Chun
         end = boundaries[idx + 1]
         title = match.group(2).strip()
         block = full_text[start:end].strip()
-        
+
         # 预定义标题清洗
         section_path = re.sub(r"\s+", " ", title)[:60]
-        
+
         if len(block) <= _MAX_CHUNK:
-            if len(block) >= _MIN_CHUNK:
+            if len(block) >= _MIN_RAW_CHUNK:
                 chunks.append(ChunkRecord(
                     uri=_make_uri(standard_id, section_path),
                     standard_id=standard_id,
@@ -86,7 +87,7 @@ def _split_markdown_into_sections(full_text: str, standard_id: str) -> list[Chun
         else:
             for sub_i, sub_start in enumerate(range(0, len(block), _MAX_CHUNK)):
                 sub_block = block[sub_start : sub_start + _MAX_CHUNK].strip()
-                if len(sub_block) >= _MIN_CHUNK:
+                if len(sub_block) >= _MIN_RAW_CHUNK:
                     sub_section = f"{section_path}/p{sub_i + 1}"
                     chunks.append(ChunkRecord(
                         uri=_make_uri(standard_id, sub_section),
@@ -117,7 +118,7 @@ def _split_into_sections(full_text: str, standard_id: str) -> list[ChunkRecord]:
         end = boundaries[idx + 1]
         title = re.sub(r"\s+", " ", match.group(0).strip())[:60]
         block = full_text[start:end].strip()
-        if len(block) < _MIN_CHUNK:
+        if len(block) < _MIN_RAW_CHUNK:
             continue
         if len(block) <= _MAX_CHUNK:
             chunks.append(ChunkRecord(
@@ -130,7 +131,7 @@ def _split_into_sections(full_text: str, standard_id: str) -> list[ChunkRecord]:
 
         for sub_i, sub_start in enumerate(range(0, len(block), _MAX_CHUNK)):
             sub_block = block[sub_start: sub_start + _MAX_CHUNK].strip()
-            if len(sub_block) < _MIN_CHUNK:
+            if len(sub_block) < _MIN_RAW_CHUNK:
                 continue
             sub_section = f"{title}/p{sub_i + 1}"
             chunks.append(ChunkRecord(
@@ -231,7 +232,8 @@ def extract_via_ocr(doc: DocRecord) -> list[ChunkRecord]:
     if not full_text.strip():
         print("      OCR 结果为空，退回占位块")
         return _scanned_placeholders(doc, 0)
-    return _split_into_sections(full_text, doc.standard_id)
+    from .chunk_filter import filter_chunks
+    return filter_chunks(_split_into_sections(full_text, doc.standard_id))
 
 
 def extract_via_markitdown(doc: DocRecord) -> list[ChunkRecord]:
@@ -261,7 +263,8 @@ def extract_via_markitdown(doc: DocRecord) -> list[ChunkRecord]:
             print(f"      文本层不可用，切换 OCR: {reason}")
             return extract_via_ocr(doc)
 
-        return _split_markdown_into_sections(full_text, doc.standard_id)
+        from .chunk_filter import filter_chunks
+        return filter_chunks(_split_markdown_into_sections(full_text, doc.standard_id))
     except Exception as e:
         print(f"      MarkItDown 转换失败: {e}")
         if doc.doc_type.lower() == "pdf":
@@ -330,8 +333,9 @@ def build_corpus(
         try:
             ext = Path(doc.file_path).suffix.lower()
             if ext == ".md":
+                from .chunk_filter import filter_chunks
                 full_text = Path(doc.file_path).read_text(encoding="utf-8")
-                chunks = _split_markdown_into_sections(full_text, doc.standard_id)
+                chunks = filter_chunks(_split_markdown_into_sections(full_text, doc.standard_id))
             elif ext in SUPPORTED_EXTS:
                 chunks = extract_via_markitdown(doc)
             else:
