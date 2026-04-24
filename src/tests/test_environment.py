@@ -91,5 +91,5 @@ def test_llm_backend_import():
     import os
     sys.path.insert(0, ".")
     from src.pipeline.llm_client import BACKEND
-    assert BACKEND in ("claude_code", "gemini", "opencode"), \
+    assert BACKEND in ("claude_code", "gemini", "opencode", "nvidia"), \
         f"Unknown LLM_BACKEND: {BACKEND}"

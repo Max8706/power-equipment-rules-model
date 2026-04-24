@@ -68,6 +68,22 @@ def init_db(db_path: Path = DB_PATH) -> None:
             CREATE INDEX IF NOT EXISTS idx_extr_status
                 ON extraction_results(status);
         """)
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS validation_results (
+                val_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                result_id        INTEGER NOT NULL UNIQUE,
+                has_evidence_uri INTEGER NOT NULL DEFAULT 0,
+                has_confidence   INTEGER NOT NULL DEFAULT 0,
+                needs_arb        INTEGER NOT NULL DEFAULT 0,
+                arb_decision     TEXT DEFAULT 'pending',
+                arb_turtle       TEXT,
+                validated_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX IF NOT EXISTS idx_val_result
+                ON validation_results(result_id);
+            CREATE INDEX IF NOT EXISTS idx_val_arb
+                ON validation_results(needs_arb, arb_decision);
+        """)
         conn.commit()
         print(f"Evidence DB initialized: {db_path}")
     finally:

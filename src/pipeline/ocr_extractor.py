@@ -5,8 +5,18 @@
     text = ocr_pdf_to_text(Path("scan.pdf"))
 """
 import re
+import os
 from dataclasses import dataclass
 from pathlib import Path
+
+# 禁用 OneDNN (MKLDNN) 以避免某些 CPU 上的 DLL/Filter 错误
+os.environ["FLAGS_use_mkldnn"] = "0"
+
+try:
+    import paddle
+    paddle.set_device('cpu')
+except ImportError:
+    paddle = None  # type: ignore
 
 # 可选依赖，未安装时为 None，运行时报 ImportError（函数内检查）
 try:
@@ -79,7 +89,7 @@ def ocr_pdf_pages(pdf_path: Path, dpi: int = 150) -> list[OcrResult]:
     if PaddleOCR is None:
         raise ImportError("paddleocr 未安装，运行 pip install paddleocr paddlepaddle")
 
-    ocr_engine = PaddleOCR(use_angle_cls=True, lang="ch", show_log=False)
+    ocr_engine = PaddleOCR(use_angle_cls=True, lang="ch", show_log=False, use_gpu=False, enable_mkldnn=False)
     results: list[OcrResult] = []
 
     mat = fitz.Matrix(dpi / 72, dpi / 72)

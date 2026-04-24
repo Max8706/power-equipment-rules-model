@@ -112,3 +112,50 @@
 - 测试：pytest 13/13 通过，0.57s
 - 注：4 个扫描件已标注 [SCANNED_PAGE]，Phase 2.2 Prompt 工程需针对占位块做特殊处理
 - 下一步：Step 1.2.2 — 抽取 Agent Prompt 工程与迭代
+
+## [2026-04-23] phase2-step1.2.2 | 抽取 Agent Prompt 工程完成
+- 动作：实现
+- 产物：
+  - `src/pipeline/prompts.py`（新建：三类 Prompt 模板 + 渲染函数 + extractor 路由）
+  - `src/pipeline/extract_agent.py`（新建：读块→LLM→validate→写库，含 CLI 入口）
+  - `src/pipeline/init_db.py`（更新：新增 extraction_results 表 + 索引）
+  - `src/tests/test_extract_agent.py`（新建：15 个单元测试，全绿）
+  - `docs/step1.2.1-corpus-standardization.md`（新建：step1.2.1 开发过程文档）
+  - `docs/step1.2.2-prompt-engineering.md`（新建：step1.2.2 开发过程文档）
+- 三类提取器：monitoring_qty（维2状态维）/ diagnostic（维3规则维）/ maintenance（维3规则维）
+- 路由逻辑：文档 dimension 含 S/St → monitoring_qty；含 R/K → diagnostic
+- 验证机制：rdflib parse Turtle + 正则提取 bdt:confidence 均值
+- 修复：中文乱码（PyMuPDF → pdfplumber）；rdflib 测试须用 .venv/Scripts/python.exe
+- 测试：pytest 15/15 通过，0.76s（.venv 环境）
+- 下一步：Step 1.2.3 — 三 Agent 流水线实现（抽取 → 校验 → 仲裁）
+
+## [2026-04-23] phase2-step1.2.3a | 校验 Agent 表初始化（TDD）
+- 动作：实现
+- 产物：
+  - `src/tests/test_pipeline.py`（新建：集成测试，验证 validation_results 表创建）
+  - `src/pipeline/init_db.py`（更新：新增 validation_results 表 + idx_val_result / idx_val_arb 索引）
+  - `docs/step1.2.3-validation-table-setup.md`（新建：step1.2.3a 开发过程文档）
+- 表设计：8 字段（val_id/result_id/has_evidence_uri/has_confidence/needs_arb/arb_decision/arb_turtle/validated_at）
+- 约束：result_id UNIQUE（一对一关系），supports 二次校验
+- 索引：idx_val_result（按 result_id 查询）+ idx_val_arb（待仲裁筛选）
+- TDD 流程：RED(test fail) → GREEN(表创建) → IMPROVE(全套测试验证)
+- 测试：pytest src/tests/ 58/58 通过（新增 1 个 + 既有 57 个无回归）
+- 下一步：Step 1.2.3b — 校验 Agent Prompt + 业务逻辑（字段完整性/Turtle 语法/仲裁判定）
+
+## [2026-04-23] phase2-step1.2.3 | 三 Agent 流水线实现完成
+- 动作：实现
+- 产物：
+  - `src/pipeline/validate_agent.py`（新建：结构检查+置信度阈值+写 validation_results）
+  - `src/pipeline/arbitrate_agent.py`（新建：LLM 仲裁 + accept/reject/repair + DB 更新）
+  - `src/pipeline/pipeline.py`（新建：三段编排 + export_approved + CLI）
+  - `src/pipeline/init_db.py`（更新：新增 validation_results 表 + 2 索引）
+  - `src/tests/test_validate_agent.py`（新建：6 个单元测试，全绿）
+  - `src/tests/test_arbitrate_agent.py`（新建：7 个单元测试，全绿，mock LLM）
+  - `src/tests/test_pipeline.py`（新建+更新：3 个集成测试，全绿）
+  - `docs/step1.2.3-pipeline.md`（新建：开发过程文档）
+- 流水线架构：run_extraction → validate_all → arbitrate_all → export_approved
+- 校验逻辑：纯正则（无 rdflib 开销），LOW_CONF_THRESHOLD=0.7
+- 仲裁输出：DECISION: accept|reject|repair 结构化格式，容错解析
+- 导出：rdflib 合并 Turtle，写入 data/knowledge_base/extracted_triples.ttl
+- 测试：pytest src/tests/ 73/73 通过，无回归（.venv 环境）
+- 下一步：Step 1.2.4 — 人机协同审核界面

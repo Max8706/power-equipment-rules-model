@@ -71,8 +71,8 @@ _VALID_TURTLE = """\
 inst:top_oil_temp_rise a :TopOilTemperature , owl:NamedIndividual ;
     :thresholdAttentionValue 60.0 ;
     :unit "K" ;
-    bdt:standardRef "GB 1094.1 §5" ;
-    bdt:evidenceURI "doc://GB1094-1-2013/5 温升试验"^^xsd:anyURI ;
+    bdt:standardRef "GB 1094.1 5.1" ;
+    bdt:evidenceURI "doc://GB1094-1-2013/winding-temp-test"^^xsd:anyURI ;
     bdt:confidence 0.93 .\
 """
 

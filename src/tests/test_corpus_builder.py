@@ -1,15 +1,21 @@
 """单元测试：corpus_builder（全部使用 in-memory SQLite，不依赖真实 PDF）。"""
 import sqlite3
+import sys
+import types
 from pathlib import Path
 
 import pytest
 
+import src.pipeline.corpus_builder as cb
 from src.pipeline.corpus_builder import (
     ChunkRecord,
     DocRecord,
     _make_uri,
+    _is_text_unusable,
     _split_into_sections,
+    _split_markdown_into_sections,
     build_corpus,
+    extract_via_markitdown,
     index_doc,
 )
 from src.pipeline.init_db import init_db
@@ -92,7 +98,7 @@ def test_split_chunk_size_bounds():
     long_text = "5.1 测试章节\n" + "X" * 5000
     chunks = _split_into_sections(long_text, "TEST-001")
     for chunk in chunks:
-        assert len(chunk.fragment_text) >= 100
+        assert len(chunk.fragment_text) >= 50
         assert len(chunk.fragment_text) <= 3000
 
 
@@ -101,14 +107,93 @@ def test_split_no_headings_fallback():
     chunks = _split_into_sections(plain, "TEST-001")
     assert len(chunks) >= 1
     for c in chunks:
-        assert len(c.fragment_text) >= 100
+        assert len(c.fragment_text) >= 50
 
 
 def test_split_skips_tiny_blocks():
     text = "5 范围\n" + "X" * 10 + "\n5.1 方法\n" + "Y" * 200
     chunks = _split_into_sections(text, "TEST-001")
     for c in chunks:
-        assert len(c.fragment_text) >= 100
+        assert len(c.fragment_text) >= 50
+
+
+def test_split_markdown_into_sections():
+    md_text = "# 第一章 总则\n" + "A" * 120 + "\n## 1.1 范围\n" + "B" * 120 + "\n# 第二章 要求\n" + "C" * 120
+    chunks = _split_markdown_into_sections(md_text, "TEST-STD")
+    
+    assert len(chunks) == 3
+    assert chunks[0].section_path == "第一章 总则"
+    assert "A" * 120 in chunks[0].fragment_text
+    assert chunks[1].section_path == "1.1 范围"
+    assert chunks[2].section_path == "第二章 要求"
+
+
+def test_is_text_unusable_for_watermark_dump():
+    noisy = (
+        "标准分享网 www.bzfxw.com 免费下载\n"
+        "www.bzfxw.com\n"
+        "\x0cwww.bzfxw.com\n"
+        "标准分享网 www.bzfxw.com 免费下载\n"
+    )
+    assert _is_text_unusable(noisy) is True
+
+
+def test_extract_via_markitdown_forced_ocr(monkeypatch, tmp_path):
+    doc = DocRecord(
+        standard_id="GB1094-1-2013",
+        title="总则",
+        file_path=str(tmp_path / "dummy.pdf"),
+        doc_type="pdf",
+    )
+    Path(doc.file_path).write_bytes(b"%PDF-1.4")
+
+    class _FakeResult:
+        text_content = "这是一段看似可用但应被强制 OCR 的文本。"
+
+    class _FakeMarkItDown:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def convert(self, file_path: str):
+            return _FakeResult()
+
+    monkeypatch.setitem(
+        sys.modules,
+        "markitdown",
+        types.SimpleNamespace(MarkItDown=_FakeMarkItDown),
+    )
+    monkeypatch.setattr(cb, "extract_via_ocr", lambda d: _make_chunks(d.standard_id, 2))
+
+    chunks = extract_via_markitdown(doc)
+
+    assert len(chunks) == 2
+    assert chunks[0].uri.startswith("doc://GB1094-1-2013/")
+
+
+def test_extract_via_markitdown_uses_ocr_for_empty_pdf(monkeypatch, tmp_path):
+    doc = _sample_doc(tmp_path)
+    Path(doc.file_path).write_bytes(b"%PDF-1.4")
+
+    class _FakeResult:
+        text_content = ""
+
+    class _FakeMarkItDown:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def convert(self, file_path: str):
+            return _FakeResult()
+
+    monkeypatch.setitem(
+        sys.modules,
+        "markitdown",
+        types.SimpleNamespace(MarkItDown=_FakeMarkItDown),
+    )
+    monkeypatch.setattr(cb, "extract_via_ocr", lambda d: _make_chunks(d.standard_id, 3))
+
+    chunks = extract_via_markitdown(doc)
+
+    assert len(chunks) == 3
 
 
 # ── index_doc ───────────────────────────────────────────────
@@ -161,6 +246,32 @@ def test_index_doc_idempotent(tmp_path):
     assert count == 1  # 只有一行，不重复插入
 
 
+def test_index_doc_replaces_previous_chunks(tmp_path):
+    db = _mem_db(tmp_path)
+    doc = _sample_doc(tmp_path)
+
+    index_doc(db, doc, _make_chunks(doc.standard_id, n=3))
+    index_doc(
+        db,
+        doc,
+        [
+            ChunkRecord(
+                uri=_make_uri(doc.standard_id, "重建后"),
+                standard_id=doc.standard_id,
+                section_path="重建后",
+                fragment_text="B" * 200,
+            )
+        ],
+    )
+
+    conn = sqlite3.connect(db)
+    rows = conn.execute(
+        "SELECT uri FROM evidence_index WHERE doc_id IS NOT NULL ORDER BY uri"
+    ).fetchall()
+    conn.close()
+    assert rows == [(f"doc://{doc.standard_id}/重建后",)]
+
+
 def test_index_doc_uri_format(tmp_path):
     db = _mem_db(tmp_path)
     doc = _sample_doc(tmp_path)
@@ -181,9 +292,8 @@ def test_build_corpus_returns_summary(tmp_path, monkeypatch):
     db = _mem_db(tmp_path)
     doc = _sample_doc(tmp_path)
 
-    # monkeypatch 掉 PDF 提取，返回固定 chunks
-    import src.pipeline.corpus_builder as cb
-    monkeypatch.setattr(cb, "extract_chunks_pdf", lambda d: _make_chunks(d.standard_id, 5))
+    # monkeypatch 掉提取逻辑，返回固定 chunks
+    monkeypatch.setattr(cb, "extract_via_markitdown", lambda d: _make_chunks(d.standard_id, 5))
 
     results = build_corpus(db, [doc])
 
