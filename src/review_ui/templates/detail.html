@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}审核 #{{ detail.result_id }}{% endblock %}
+{% block content %}
+<div style="margin-bottom:12px">
+  <a href="/review?filter=pending" style="color:#555;text-decoration:none">← 返回队列</a>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+  <!-- 左：原始语料 -->
+  <div class="card">
+    <h3 style="margin-bottom:8px;font-size:14px;color:#555">原始语料</h3>
+    <div style="font-size:12px;color:#888;margin-bottom:8px">
+      {{ detail.source_file or '' }} &nbsp;|&nbsp; {{ detail.section_path or '' }}
+    </div>
+    <div style="background:#f8f8f8;border-radius:4px;padding:12px;line-height:1.7;min-height:80px;white-space:pre-wrap;font-size:13px">{{ detail.fragment_text or '（无原文索引）' }}</div>
+    <div style="margin-top:8px;font-size:12px;color:#888">
+      Chunk: <code>{{ detail.chunk_uri }}</code>
+    </div>
+  </div>
+
+  <!-- 右：Turtle + LLM 决策 -->
+  <div class="card">
+    <h3 style="margin-bottom:8px;font-size:14px;color:#555">抽取的 Turtle 三元组</h3>
+    <pre><code class="language-turtle">{{ detail.turtle_text }}</code></pre>
+    <div style="margin-top:10px;font-size:12px">
+      <strong>LLM决策：</strong>
+      <span class="badge badge-{{ detail.arb_decision if detail.arb_decision in ('accept','reject','repair') else 'pending' }}">{{ detail.arb_decision or 'pending' }}</span>
+      &nbsp; 置信度：{{ "%.2f"|format(detail.confidence or 0) }}
+      &nbsp; 提取器：{{ detail.extractor }}
+    </div>
+    {% if detail.arb_note %}
+    <div style="margin-top:6px;font-size:12px;color:#555"><strong>LLM理由：</strong>{{ detail.arb_note }}</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 审核表单 -->
+<div class="card">
+  <h3 style="margin-bottom:12px;font-size:14px">
+    人工审核
+    {% if detail.human_decision %}
+    <span class="badge badge-{{ detail.human_decision }}" style="margin-left:8px">已审核: {{ detail.human_decision }}</span>
+    {% endif %}
+  </h3>
+  <form method="post" action="/review/{{ detail.result_id }}/decide" id="decideForm">
+    <div style="margin-bottom:10px">
+      <label style="font-size:13px;font-weight:600">审核人 ID：</label>
+      <input name="reviewer_id" value="{{ detail.reviewer_id or 'default' }}" style="padding:4px 8px;border:1px solid #ccc;border-radius:4px;width:200px">
+    </div>
+    <div style="margin-bottom:10px">
+      <label style="font-size:13px;font-weight:600">备注（可选）：</label>
+      <input name="note" value="{{ detail.human_note or '' }}" style="padding:4px 8px;border:1px solid #ccc;border-radius:4px;width:400px">
+    </div>
+    <div style="margin-bottom:10px" id="turtleArea">
+      <label style="font-size:13px;font-weight:600">Turtle（编辑后接受时填写）：</label>
+      <textarea name="turtle_text" id="turtleEditor" rows="10"
+        style="width:100%;font-family:monospace;font-size:12px;padding:8px;border:1px solid #ccc;border-radius:4px;margin-top:4px">{{ detail.human_turtle or detail.arb_turtle or detail.turtle_text }}</textarea>
+    </div>
+    <input type="hidden" name="decision" id="decisionInput" value="">
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <button type="button" onclick="submitDecision('accept')"
+        style="padding:8px 20px;background:#28a745;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px">✓ 接受</button>
+      <button type="button" onclick="submitDecision('reject')"
+        style="padding:8px 20px;background:#dc3545;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px">✗ 拒绝</button>
+      <button type="button" onclick="submitDecision('repair')"
+        style="padding:8px 20px;background:#fd7e14;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px">✎ 编辑后接受</button>
+      <button type="button" id="askLlmBtn" onclick="askLlm()"
+        style="padding:8px 20px;background:#6c757d;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px">🤖 让LLM修复</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function submitDecision(d) {
+  document.getElementById('decisionInput').value = d;
+  document.getElementById('decideForm').submit();
+}
+async function askLlm() {
+  const btn = document.getElementById('askLlmBtn');
+  btn.disabled = true;
+  btn.textContent = '请求中...';
+  try {
+    const resp = await fetch('/review/{{ detail.result_id }}/ask_llm', {method:'POST'});
+    const data = await resp.json();
+    if (data.suggestion) {
+      const m = data.suggestion.match(/TURTLE:\s*\n([\s\S]+)/);
+      if (m) document.getElementById('turtleEditor').value = m[1].trim();
+      else document.getElementById('turtleEditor').value = data.suggestion;
+    }
+  } catch(e) { alert('LLM 请求失败: ' + e); }
+  btn.disabled = false;
+  btn.textContent = '🤖 让LLM修复';
+}
+// 键盘快捷键：a=接受 r=拒绝 e=编辑
+document.addEventListener('keydown', function(ev) {
+  if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA') return;
+  if (ev.key === 'a') submitDecision('accept');
+  if (ev.key === 'r') submitDecision('reject');
+  if (ev.key === 'e') submitDecision('repair');
+});
+</script>
+{% endblock %}

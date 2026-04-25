@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}审核队列{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 style="margin-bottom:12px">
+    审核队列
+    <span style="font-size:13px;color:#666;font-weight:normal">
+      已审 {{ stats.reviewed }} / 总计 {{ stats.total }}
+    </span>
+  </h2>
+  <div class="progress-bar" style="margin-bottom:16px">
+    <div class="progress-bar-fill" style="width:{{ ((stats.reviewed / stats.total * 100) if stats.total else 0)|round|int }}%"></div>
+  </div>
+  <div style="margin-bottom:12px;display:flex;gap:8px">
+    <a href="/review?filter=pending">
+      <button style="padding:4px 12px;border:1px solid #ccc;border-radius:4px;cursor:pointer;{% if filter=='pending' %}background:#1a1a2e;color:#fff;{% endif %}">待审核 ({{ stats.pending }})</button>
+    </a>
+    <a href="/review?filter=arb0">
+      <button style="padding:4px 12px;border:1px solid #ccc;border-radius:4px;cursor:pointer;{% if filter=='arb0' %}background:#1a1a2e;color:#fff;{% endif %}">自动通过(抽查)</button>
+    </a>
+    <a href="/review?filter=all">
+      <button style="padding:4px 12px;border:1px solid #ccc;border-radius:4px;cursor:pointer;{% if filter=='all' %}background:#1a1a2e;color:#fff;{% endif %}">全部</button>
+    </a>
+  </div>
+  {% if rows %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Chunk URI</th>
+        <th>提取器</th>
+        <th>置信度</th>
+        <th>LLM决策</th>
+        <th>人工状态</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.result_id }}</td>
+      <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ row.chunk_uri }}">{{ row.chunk_uri }}</td>
+      <td>{{ row.extractor }}</td>
+      <td>{{ "%.2f"|format(row.confidence or 0) }}</td>
+      <td>
+        {% if row.arb_decision %}
+        <span class="badge badge-{{ row.arb_decision if row.arb_decision in ('accept','reject','repair') else 'pending' }}">{{ row.arb_decision }}</span>
+        {% else %}-{% endif %}
+      </td>
+      <td>
+        {% if row.human_decision %}
+        <span class="badge badge-{{ row.human_decision }}">{{ row.human_decision }}</span>
+        {% else %}<span class="badge badge-pending">未审</span>{% endif %}
+      </td>
+      <td><a href="/review/{{ row.result_id }}">审核</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:#666;padding:20px;text-align:center">队列为空</p>
+  {% endif %}
+</div>
+{% endblock %}
