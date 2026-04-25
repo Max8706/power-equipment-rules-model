@@ -111,8 +111,11 @@ def test_split_no_headings_fallback():
 
 
 def test_split_skips_tiny_blocks():
+    from src.pipeline.chunk_filter import filter_chunks
     text = "5 范围\n" + "X" * 10 + "\n5.1 方法\n" + "Y" * 200
-    chunks = _split_into_sections(text, "TEST-001")
+    # splitter 现在允许 >= _MIN_RAW_CHUNK(10) 的块通过，由 filter_chunks 过滤
+    raw = _split_into_sections(text, "TEST-001")
+    chunks = filter_chunks(raw)
     for c in chunks:
         assert len(c.fragment_text) >= 50
 
@@ -162,6 +165,8 @@ def test_extract_via_markitdown_forced_ocr(monkeypatch, tmp_path):
         "markitdown",
         types.SimpleNamespace(MarkItDown=_FakeMarkItDown),
     )
+    import openai
+    monkeypatch.setattr(openai, "OpenAI", lambda *a, **kw: None)
     monkeypatch.setattr(cb, "extract_via_ocr", lambda d: _make_chunks(d.standard_id, 2))
 
     chunks = extract_via_markitdown(doc)
@@ -189,6 +194,8 @@ def test_extract_via_markitdown_uses_ocr_for_empty_pdf(monkeypatch, tmp_path):
         "markitdown",
         types.SimpleNamespace(MarkItDown=_FakeMarkItDown),
     )
+    import openai
+    monkeypatch.setattr(openai, "OpenAI", lambda *a, **kw: None)
     monkeypatch.setattr(cb, "extract_via_ocr", lambda d: _make_chunks(d.standard_id, 3))
 
     chunks = extract_via_markitdown(doc)

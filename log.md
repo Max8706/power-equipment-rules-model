@@ -158,4 +158,17 @@
 - 仲裁输出：DECISION: accept|reject|repair 结构化格式，容错解析
 - 导出：rdflib 合并 Turtle，写入 data/knowledge_base/extracted_triples.ttl
 - 测试：pytest src/tests/ 73/73 通过，无回归（.venv 环境）
-- 下一步：Step 1.2.4 — 人机协同审核界面
+- 下一步：Step 1.2.4 — 语料块质量过滤器
+
+## [2026-04-25] step1.2.4 | 语料块质量过滤器（三层决策+LLM兜底）
+- 动作：实现（TDD，feat/chunk-quality-filter worktree）
+- 产物：src/pipeline/chunk_filter.py、src/tests/test_chunk_filter.py、docs/step1.2.4-chunk-quality-filter.md
+- 依赖 wiki：无（纯工程实现）
+- 核心设计：
+  - 层1 结构硬接受（数字编号+中文章节+附录，无内容关键词）
+  - 层2 噪声硬拒绝（8条正则+短行数字前缀启发式）
+  - 层3a 自适应评分（CJK中位数×20%文档级动态阈值）
+  - 层3b LLM回退（injectable llm_caller=None，默认跳过）
+  - splitter _MIN_CHUNK→_MIN_RAW_CHUNK=10，放行短块交给过滤器处理
+- 测试：63/63 通过，chunk_filter.py 覆盖率 100%
+- 下一步：Step 1.2.5 — 人机协同审核界面
