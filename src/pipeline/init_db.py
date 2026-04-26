@@ -84,6 +84,22 @@ def init_db(db_path: Path = DB_PATH) -> None:
             CREATE INDEX IF NOT EXISTS idx_val_arb
                 ON validation_results(needs_arb, arb_decision);
         """)
+        # 幂等追加 arb_note 列
+        vr_cols = {row[1] for row in conn.execute("PRAGMA table_info(validation_results)")}
+        if "arb_note" not in vr_cols:
+            conn.execute("ALTER TABLE validation_results ADD COLUMN arb_note TEXT")
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS human_reviews (
+                review_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+                result_id    INTEGER NOT NULL UNIQUE REFERENCES extraction_results(result_id),
+                decision     TEXT NOT NULL CHECK(decision IN ('accept','reject','repair')),
+                turtle_text  TEXT,
+                note         TEXT,
+                reviewer_id  TEXT NOT NULL DEFAULT 'default',
+                reviewed_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_hr_result ON human_reviews(result_id);
+        """)
         conn.commit()
         print(f"Evidence DB initialized: {db_path}")
     finally:

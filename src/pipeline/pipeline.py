@@ -56,16 +56,31 @@ def run_pipeline(
 
 
 def export_approved(db_path: Path, output_path: Path) -> int:
-    """将通过校验/仲裁的三元组合并写入 Turtle 文件，返回三元组数。"""
+    """将通过校验/仲裁的三元组合并写入 Turtle 文件，返回三元组数。
+
+    决策优先级：human_reviews > LLM arb。同一 result_id 只导出一次。
+    """
     conn = sqlite3.connect(db_path)
     try:
+        # 1. 人工审核已通过（优先）
+        human_rows = conn.execute(
+            """SELECT er.result_id, COALESCE(hr.turtle_text, er.turtle_text)
+               FROM human_reviews hr
+               JOIN extraction_results er ON er.result_id = hr.result_id
+               WHERE hr.decision IN ('accept', 'repair')""",
+        ).fetchall()
+        reviewed_ids = {r[0] for r in human_rows}
+
+        # 2. 自动通过（needs_arb=0），排除人工已审
         clean_rows = conn.execute(
-            """SELECT er.turtle_text FROM extraction_results er
+            """SELECT er.result_id, er.turtle_text FROM extraction_results er
                JOIN validation_results vr ON vr.result_id = er.result_id
                WHERE vr.needs_arb=0""",
         ).fetchall()
+
+        # 3. LLM 仲裁通过，排除人工已审
         arb_rows = conn.execute(
-            """SELECT COALESCE(vr.arb_turtle, er.turtle_text)
+            """SELECT er.result_id, COALESCE(vr.arb_turtle, er.turtle_text)
                FROM extraction_results er
                JOIN validation_results vr ON vr.result_id = er.result_id
                WHERE vr.needs_arb=1 AND vr.arb_decision IN ('accept', 'repair')""",
@@ -73,7 +88,16 @@ def export_approved(db_path: Path, output_path: Path) -> int:
     finally:
         conn.close()
 
-    all_turtles = [r[0] for r in clean_rows + arb_rows if r[0]]
+    seen: set[int] = set()
+    all_turtles: list[str] = []
+    for result_id, ttl in human_rows:
+        if ttl and result_id not in seen:
+            all_turtles.append(ttl)
+            seen.add(result_id)
+    for result_id, ttl in clean_rows + arb_rows:
+        if ttl and result_id not in seen and result_id not in reviewed_ids:
+            all_turtles.append(ttl)
+            seen.add(result_id)
     if not all_turtles:
         return 0
 

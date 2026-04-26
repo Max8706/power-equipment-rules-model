@@ -25,7 +25,7 @@ def _call_nvidia(system: str, user: str, max_tokens: int) -> str:
     import time
     import random
 
-    model = os.getenv("NVIDIA_MODEL", "z-ai/glm-5.1")
+    model = os.getenv("NVIDIA_MODEL", "deepseek-ai/deepseek-v4-pro")
     api_key = os.getenv("NVIDIA_API_KEY", "")
     api_base = os.getenv("NVIDIA_API_BASE", "https://integrate.api.nvidia.com/v1")
     
