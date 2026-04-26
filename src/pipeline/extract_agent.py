@@ -166,6 +166,7 @@ def run_extraction(
     standard_id: str,
     limit: Optional[int] = None,
     llm_caller: Optional[Callable[[str, str], str]] = None,
+    skip_uris: Optional[set] = None,
 ) -> ExtractionSummary:
     """批量抽取指定文档的所有块（或前 limit 块）。"""
     from .prompts import get_dimension_for_standard
@@ -182,6 +183,7 @@ def run_extraction(
     chunks = [
         c for c in all_chunks_raw
         if not c["fragment_text"].startswith("[SCANNED_PAGE]")
+        and (skip_uris is None or c["uri"] not in skip_uris)
     ]
     if limit is not None:
         chunks = chunks[:limit]
