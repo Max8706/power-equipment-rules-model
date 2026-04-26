@@ -172,3 +172,24 @@
   - splitter _MIN_CHUNK→_MIN_RAW_CHUNK=10，放行短块交给过滤器处理
 - 测试：63/63 通过，chunk_filter.py 覆盖率 100%
 - 下一步：Step 1.2.5 — 人机协同审核界面
+
+## [2026-04-26] step1.2.5 | 人机协同审核界面（HITL）完成
+- 动作：实现（feat/step-1.2.5-review-ui worktree，Ultraplan 云端生成 + 本地验证）
+- 产物：
+  - `src/review_ui/app.py`（FastAPI 路由：5 个接口）
+  - `src/review_ui/db.py`（SQLite 查询层：队列/详情/决策/统计）
+  - `src/review_ui/templates/`（base/list/detail 三模板，Jinja2）
+  - `src/pipeline/init_db.py`（新增 human_reviews 表 + arb_note 列）
+  - `src/pipeline/pipeline.py`（export_approved 优先使用人工决策）
+  - `src/pipeline/llm_client.py`（默认模型改为 deepseek-ai/deepseek-v4-pro）
+  - `src/tests/test_review_ui.py`（14 个测试，全绿）
+  - `docs/step1.2.5-review-ui.md`（开发文档）
+- 架构亮点：
+  - HITL 四层分层：规则过滤→置信度统计→LLM仲裁→人工审核
+  - Post-LLM + Override：LLM 先全量仲裁，人工可覆盖任意决策
+  - 三队列模式：pending（needs_arb=1 待审）/ arb0（needs_arb=0 spot-check）/ all
+  - 决策溯源分离：human_reviews 独立于 validation_results，形成完整审计链
+  - Ask LLM 按钮：调用 deepseek-v4-pro 生成 Turtle 修复建议
+- 测试：14/14 通过，含 HTTP 层、DB 层、export_approved 优先级验证
+- 启动命令：`python -m uvicorn src.review_ui.app:app --host 0.0.0.0 --port 8765 --reload`
+- 下一步：Step 1.2.5（续）批量运行流水线 + 指标评估
