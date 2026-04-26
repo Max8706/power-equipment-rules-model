@@ -193,3 +193,21 @@
 - 测试：14/14 通过，含 HTTP 层、DB 层、export_approved 优先级验证
 - 启动命令：`python -m uvicorn src.review_ui.app:app --host 0.0.0.0 --port 8765 --reload`
 - 下一步：Step 1.2.5（续）批量运行流水线 + 指标评估
+
+## [2026-04-27] step1.2.6 | 批量运行与指标评估完成
+- 动作：实现（TDD，feat/step-1.2.5-batch-metrics worktree）
+- 产物：
+  - `src/pipeline/batch_runner.py`（新建：多标准循环编排，skip-existing 断点续跑，dry-run 成本预估）
+  - `src/pipeline/metrics.py`（新建：三维指标采集，Markdown 报告，专家抽样 CSV）
+  - `src/pipeline/extract_agent.py`（更新：新增 skip_uris 参数，向后兼容）
+  - `src/pipeline/pipeline.py`（更新：透传 skip_uris 参数）
+  - `src/tests/test_batch_runner.py`（新建：13 个测试，含 CRITICAL 回归测试）
+  - `src/tests/test_metrics.py`（新建：8 个测试）
+  - `docs/step1.2.5-batch-metrics-evaluation.md`（开发文档）
+- 核心设计：
+  - skip-existing：get_done_uris() 传 skip_uris，支持断点续跑
+  - 三维指标：抽取阶段（confidence 分布）/ 仲裁闸门（arb_accept/repair/reject 限 needs_arb=1）/ KB（rdflib 解析个体数/关系数/溯源率）
+  - 验收目标自动对照：达成/未达成/pending 三态
+  - CRITICAL 修复：skip_uris 语义反转 bug（code-reviewer 发现），增加专项回归测试
+- 测试：21/21 通过，新模块覆盖率 83%，全套 152 tests 无回归
+- 下一步：Phase 3 — Step 1.3.1 Evidence URI 规范实现

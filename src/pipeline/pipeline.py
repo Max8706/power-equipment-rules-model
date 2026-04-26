@@ -32,13 +32,14 @@ def run_pipeline(
     standard_id: str,
     limit: Optional[int] = None,
     llm_caller: Optional[Callable[[str, str], str]] = None,
+    skip_uris: Optional[set] = None,
 ) -> PipelineSummary:
     """运行完整三段流水线：抽取 → 校验 → 仲裁。"""
     from .arbitrate_agent import arbitrate_all
     from .extract_agent import run_extraction
     from .validate_agent import validate_all
 
-    ext_summary = run_extraction(db_path, standard_id, limit=limit, llm_caller=llm_caller)
+    ext_summary = run_extraction(db_path, standard_id, limit=limit, llm_caller=llm_caller, skip_uris=skip_uris)
     val_summary = validate_all(db_path)
     arb_summary = arbitrate_all(db_path, llm_caller=llm_caller)
 
