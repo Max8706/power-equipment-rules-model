@@ -100,6 +100,15 @@ def init_db(db_path: Path = DB_PATH) -> None:
             );
             CREATE UNIQUE INDEX IF NOT EXISTS idx_hr_result ON human_reviews(result_id);
         """)
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS kb_versions (
+                version_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+                tag          TEXT NOT NULL UNIQUE,
+                ttl_path     TEXT NOT NULL,
+                triple_count INTEGER NOT NULL DEFAULT 0,
+                created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
         conn.commit()
         print(f"Evidence DB initialized: {db_path}")
     finally:

@@ -47,7 +47,7 @@
   - [x] 1.2.6 批量运行与指标评估（batch_runner + metrics，skip-existing 断点续跑）✓ 2026-04-27
 - [ ] **M3** Phase 3：证据链绑定与版本化管理（3-4 周）
   - [x] 1.3.1 Evidence URI 规范实现（evidence_binder + URI spec + approved TTL 导出）✓ 2026-04-27
-  - [ ] 1.3.2 版本控制方案（Git tag + 自动变更摘要）
+  - [x] 1.3.2 版本控制方案（Git tag + 自动变更摘要）✓ 2026-04-27
   - [ ] 1.3.3 Confidence 评分体系实现
   - [ ] 1.3.4 双模态一致性验证（≥95% 一致率）
   - [ ] 1.3.5 本体查询 API 实现（SPARQL + 多跳游走）
@@ -57,7 +57,7 @@
 
 ## 当前阶段
 
-**Phase 3（进行中）** — Step 1.3.1 Evidence URI 规范实现已完成，下一步：Step 1.3.2 版本控制方案
+**Phase 3（进行中）** — Step 1.3.2 版本控制方案已完成，下一步：Step 1.3.3 Confidence 评分体系实现
 
 ## 技术选型（已确认）
 

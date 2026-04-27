@@ -227,3 +227,18 @@
 - URI 规范：doc://<standard_id>/<section_path>，保留中文/空格（不 URL 编码），与 DB 存储一致
 - 测试：18/18 通过，全套 156 tests 无回归（4 个失败为已知环境依赖缺失）
 - 下一步：Step 1.3.2 版本控制方案（Git tag + 自动变更摘要）
+
+## [2026-04-27] step1.3.2 | 知识库版本控制方案实现完成
+- 动作：实现（TDD，feat/step-1.3.2-kb-versioner worktree）
+- 产物：
+  - `src/pipeline/kb_versioner.py`（新建：版本快照创建/语义 diff/版本历史查询）
+  - `src/tests/test_kb_versioner.py`（新建：11 个测试，覆盖率 87%）
+  - `src/pipeline/init_db.py`（修改：追加 kb_versions 表）
+  - `docs/step1.3.2-kb-versioner-spec.md`（规范文档）
+- 核心设计：
+  - create_version：先查 DB 唯一性 → 导出 TTL → rdflib 计数 → 写 kb_versions → 可选 git tag
+  - diff_versions：纯函数，rdflib Graph set 操作（added/removed/modified_subjects），与 prefix 格式无关
+  - list_versions：按 version_id 升序返回 KbVersion 列表
+  - 快照不可变：重复 tag 在写文件前拦截，已有快照内容不被覆盖（code-reviewer HIGH 修复）
+- 测试：11/11 通过，覆盖率 87%
+- 下一步：Step 1.3.3 Confidence 评分体系实现
