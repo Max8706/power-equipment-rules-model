@@ -211,3 +211,19 @@
   - CRITICAL 修复：skip_uris 语义反转 bug（code-reviewer 发现），增加专项回归测试
 - 测试：21/21 通过，新模块覆盖率 83%，全套 152 tests 无回归
 - 下一步：Phase 3 — Step 1.3.1 Evidence URI 规范实现
+
+## [2026-04-27] step1.3.1 | Evidence URI 规范实现完成
+- 动作：实现（TDD，feat/step-1.3.1-evidence-uri worktree）
+- 产物：
+  - `src/pipeline/evidence_binder.py`（新建：URI 解析/resolvability 校验/已审核 TTL 导出）
+  - `src/tests/test_evidence_binder.py`（新建：18 个测试，覆盖率 96%）
+  - `docs/step1.3.1-evidence-uri-spec.md`（形式化规范文档）
+- 核心设计：
+  - parse_evidence_uris：rdflib 解析替代正则，去重，handle 空输入
+  - resolve_uri：精确匹配 evidence_index，支持中文/空格 URI
+  - audit_traceability：扫描已批准记录（human > arb 决策优先级），逐 URI 验证 resolvability，返回 TraceabilityReport
+  - export_approved_ttl：合并输出 approved_kb.ttl，human repair 使用修复 turtle，统一前缀头，rdflib 可解析
+  - 与 validate_agent 的分工：validate_agent 做 presence check，evidence_binder 做 resolvability check
+- URI 规范：doc://<standard_id>/<section_path>，保留中文/空格（不 URL 编码），与 DB 存储一致
+- 测试：18/18 通过，全套 156 tests 无回归（4 个失败为已知环境依赖缺失）
+- 下一步：Step 1.3.2 版本控制方案（Git tag + 自动变更摘要）
