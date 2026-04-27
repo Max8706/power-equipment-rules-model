@@ -46,7 +46,7 @@
   - [x] 1.2.5 人机协同审核界面（HITL 4层架构 + FastAPI UI）✓ 2026-04-26
   - [x] 1.2.6 批量运行与指标评估（batch_runner + metrics，skip-existing 断点续跑）✓ 2026-04-27
 - [ ] **M3** Phase 3：证据链绑定与版本化管理（3-4 周）
-  - [ ] 1.3.1 Evidence URI 规范实现
+  - [x] 1.3.1 Evidence URI 规范实现（evidence_binder + URI spec + approved TTL 导出）✓ 2026-04-27
   - [ ] 1.3.2 版本控制方案（Git tag + 自动变更摘要）
   - [ ] 1.3.3 Confidence 评分体系实现
   - [ ] 1.3.4 双模态一致性验证（≥95% 一致率）
@@ -57,7 +57,7 @@
 
 ## 当前阶段
 
-**Phase 2（M2 完成）** — Step 1.2.6 批量运行与指标评估已完成，M2 全部里程碑达成，下一步：Phase 3 证据链绑定与版本化管理
+**Phase 3（进行中）** — Step 1.3.1 Evidence URI 规范实现已完成，下一步：Step 1.3.2 版本控制方案
 
 ## 技术选型（已确认）
 
