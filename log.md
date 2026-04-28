@@ -242,3 +242,14 @@
   - 快照不可变：重复 tag 在写文件前拦截，已有快照内容不被覆盖（code-reviewer HIGH 修复）
 - 测试：11/11 通过，覆盖率 87%
 - 下一步：Step 1.3.3 Confidence 评分体系实现
+
+## [2026-04-28] step1.3.3 | Confidence 评分体系实现
+- 动作：实现
+- 产物：src/pipeline/confidence_scorer.py、src/tests/test_confidence_scorer.py、docs/step1.3.3-confidence-scorer-spec.md
+- 核心设计：
+  - compute_confidence：纯函数，来源权重（standard=1.0/expert=0.85/data=0.7/llm_inferred=0.4）+ 专家验证加成（data/llm_inferred +0.15）+ 时间衰减（data类 10年衰减50%）
+  - score_result/score_all：DB集成，provenance 从 Turtle 的 bdt:provenance 属性解析（默认 llm_inferred），expert_verified 从 human_reviews.decision 读取
+  - 多 provenance 冲突取最保守值（code-reviewer MEDIUM 修复）
+  - ConfidenceBreakdown：frozen dataclass，含 result_id/provenance/expert_verified/age_days/base_score/final_score
+- 测试：20/20 通过，覆盖率 91%（含时间衰减 DB 集成测试）
+- 下一步：Step 1.3.4 双模态一致性验证（≥95% 一致率）
